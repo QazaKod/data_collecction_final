@@ -2,8 +2,8 @@ name: Daily Longitudinal Rental Snapshot
 
 on:
   schedule:
-    # Run daily at 04:00 UTC (09:00 Almaty time) for longitudinal Time-on-Market tracking
-    - cron: "0 4 * * *"
+    # Run every 5 hours (UTC) for longitudinal campus-radius (<= 10 km) snapshot tracking
+    - cron: "0 */5 * * *"
   workflow_dispatch:
 
 permissions:

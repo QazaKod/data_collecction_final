@@ -1,9 +1,9 @@
 {
   "model_version": "c1-hgb-v1",
-  "trained_at_utc": "2026-12-20T13:50:16.098546+00:00",
-  "dataset_rows": 1152,
-  "almaty_rows": 603,
-  "dataset_sha256": "b193e002d7e3459b3571d77a71b7a500c8a14c67fc5ee5ee653f41651a088ef4",
+  "trained_at_utc": "2026-12-20T14:06:22.216244+00:00",
+  "dataset_rows": 1526,
+  "almaty_rows": 753,
+  "dataset_sha256": "bb8df5ac3bfa2c4605223755631a87512cc14fe83bb18232c389b132f5de843c",
   "feature_cols": [
     "area_m2",
     "rooms",
@@ -17,16 +17,18 @@
     "source"
   ],
   "major_cities": [
+    "Актау",
     "Актобе",
     "Алматы",
     "Астана",
     "Караганда",
+    "Уральск",
     "Шымкент"
   ],
-  "oof_mae_kzt": 103255.0,
-  "oof_mape_pct": 23.7,
-  "oof_r2": 0.614,
-  "oof_iqr_coverage_pct": 42.8,
+  "oof_mae_kzt": 89250.0,
+  "oof_mape_pct": 22.4,
+  "oof_r2": 0.645,
+  "oof_iqr_coverage_pct": 44.6,
   "heldout_test_mae_kzt": 86737.0,
   "heldout_test_mape_pct": 21.7,
   "heldout_test_r2": 0.686
