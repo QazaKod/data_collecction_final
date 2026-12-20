@@ -69,7 +69,13 @@ def test_health_and_meta_endpoints() -> None:
     uni_codes = {u["short_name"] for u in m["universities"]}
     assert {"SDU", "QyzPU", "KazNU", "NU"}.issubset(uni_codes)
     assert len(m["almaty_metro"]) == 12
-    assert any(s["station_en"] == "Kalkaman" for s in m["almaty_metro"])
+    assert m["almaty_metro"][0]["station_en"] == "Raiymbek batyr"
+    assert m["almaty_metro"][-1]["station_en"] == "Kalkaman"
+    # Verify Line 1 stations are strictly ordered along the real route (no diagonal jump > 4 km)
+    for a, b in zip(m["almaty_metro"], m["almaty_metro"][1:]):
+        dlat = (b["lat"] - a["lat"]) * 111.0
+        dlon = (b["lon"] - a["lon"]) * 81.0
+        assert math.hypot(dlat, dlon) < 4.0, f"Metro line jump between {a['station_en']} and {b['station_en']}"
 
 
 def test_recommend_happy_empty_and_error_states() -> None:

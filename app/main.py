@@ -39,7 +39,7 @@ ASSUMED_FIXED_UTILITIES_KZT = 9_000.0
 ALMATY_ONAY_STUDENT_PASS_KZT = 4_200.0
 
 METRO_LINE1_ORDER = [
-    "Райымбек батыра",
+    "Райымбек батыр",
     "Жибек Жолы",
     "Алмалы",
     "Абай",
