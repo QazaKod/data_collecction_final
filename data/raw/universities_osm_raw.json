@@ -1,0 +1,950 @@
+[
+  {
+    "short_name": "SDU",
+    "query": "SDU University Kaskelen Kazakhstan",
+    "status": "ok",
+    "hits": [
+      {
+        "place_id": 212671962,
+        "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+        "osm_type": "way",
+        "osm_id": 967753855,
+        "lat": "43.2075414",
+        "lon": "76.6692231",
+        "category": "amenity",
+        "type": "university",
+        "place_rank": 30,
+        "importance": 5.218051422899241e-05,
+        "addresstype": "amenity",
+        "name": "Университет SDU",
+        "display_name": "Университет SDU, 1/1, проспект Абылай хана, Каскелен, Каскеленская городская администрация, Карасайский район, Алматинская область, 040900, Казахстан",
+        "address": {
+          "amenity": "Университет SDU",
+          "house_number": "1/1",
+          "road": "проспект Абылай хана",
+          "town": "Каскелен",
+          "city": "Каскеленская городская администрация",
+          "county": "Карасайский район",
+          "state": "Алматинская область",
+          "ISO3166-2-lvl4": "KZ-19",
+          "postcode": "040900",
+          "country": "Казахстан",
+          "country_code": "kz"
+        },
+        "boundingbox": [
+          "43.2059578",
+          "43.2095511",
+          "76.6674176",
+          "76.6710252"
+        ]
+      }
+    ],
+    "fetched_at": "2026-12-01T11:58:39.866799+00:00"
+  },
+  {
+    "short_name": "KazNU",
+    "query": "Al-Farabi Kazakh National University Almaty",
+    "status": "ok",
+    "hits": [
+      {
+        "place_id": 214636530,
+        "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+        "osm_type": "way",
+        "osm_id": 360167896,
+        "lat": "43.2205670",
+        "lon": "76.9233182",
+        "category": "amenity",
+        "type": "university",
+        "place_rank": 30,
+        "importance": 0.5173197809178824,
+        "addresstype": "amenity",
+        "name": "Казахский национальный университет имени аль-Фараби",
+        "display_name": "Казахский национальный университет имени аль-Фараби, проспект Аль-Фараби, Коктем, Бостандыкский район, Алматы, 050040, Казахстан",
+        "address": {
+          "amenity": "Казахский национальный университет имени аль-Фараби",
+          "road": "проспект Аль-Фараби",
+          "suburb": "Коктем",
+          "city_district": "Бостандыкский район",
+          "city": "Алматы",
+          "ISO3166-2-lvl4": "KZ-75",
+          "postcode": "050040",
+          "country": "Казахстан",
+          "country_code": "kz"
+        },
+        "boundingbox": [
+          "43.2145081",
+          "43.2266345",
+          "76.9177993",
+          "76.9279511"
+        ]
+      }
+    ],
+    "fetched_at": "2026-12-01T11:58:41.146438+00:00"
+  },
+  {
+    "short_name": "Satbayev",
+    "query": "Satbayev University Almaty",
+    "status": "ok",
+    "hits": [
+      {
+        "place_id": 213728498,
+        "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+        "osm_type": "way",
+        "osm_id": 967515948,
+        "lat": "43.2363580",
+        "lon": "76.9306785",
+        "category": "amenity",
+        "type": "university",
+        "place_rank": 30,
+        "importance": 7.436255436021999e-05,
+        "addresstype": "amenity",
+        "name": "Satbayev University",
+        "display_name": "Satbayev University, 22, улица Сатпаева, Коктем, Бостандыкский район, Алматы, 050022, Казахстан",
+        "address": {
+          "amenity": "Satbayev University",
+          "house_number": "22",
+          "road": "улица Сатпаева",
+          "suburb": "Коктем",
+          "city_district": "Бостандыкский район",
+          "city": "Алматы",
+          "ISO3166-2-lvl4": "KZ-75",
+          "postcode": "050022",
+          "country": "Казахстан",
+          "country_code": "kz"
+        },
+        "boundingbox": [
+          "43.2355431",
+          "43.2373597",
+          "76.9283926",
+          "76.9329241"
+        ]
+      },
+      {
+        "place_id": 213735281,
+        "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+        "osm_type": "node",
+        "osm_id": 11986921269,
+        "lat": "43.2372923",
+        "lon": "76.9306925",
+        "category": "highway",
+        "type": "bus_stop",
+        "place_rank": 30,
+        "importance": 7.436255436021999e-05,
+        "addresstype": "highway",
+        "name": "Satbayev University",
+        "display_name": "Satbayev University, улица Сатпаева, Коктем, Бостандыкский район, Алматы, 050022, Казахстан",
+        "address": {
+          "highway": "Satbayev University",
+          "road": "улица Сатпаева",
+          "suburb": "Коктем",
+          "city_district": "Бостандыкский район",
+          "city": "Алматы",
+          "ISO3166-2-lvl4": "KZ-75",
+          "postcode": "050022",
+          "country": "Казахстан",
+          "country_code": "kz"
+        },
+        "boundingbox": [
+          "43.2372423",
+          "43.2373423",
+          "76.9306425",
+          "76.9307425"
+        ]
+      }
+    ],
+    "fetched_at": "2026-12-01T11:58:42.399342+00:00"
+  },
+  {
+    "short_name": "KBTU",
+    "query": "Kazakh-British Technical University Almaty",
+    "status": "ok",
+    "hits": [
+      {
+        "place_id": 213599212,
+        "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+        "osm_type": "relation",
+        "osm_id": 3206854,
+        "lat": "43.2557256",
+        "lon": "76.9431325",
+        "category": "amenity",
+        "type": "university",
+        "place_rank": 30,
+        "importance": 0.349558219859191,
+        "addresstype": "amenity",
+        "name": "Казахстанско-Британский Технический Университет",
+        "display_name": "Казахстанско-Британский Технический Университет, 59, улица Толе би, Золотой квадрат, Алмалинский район, Алматы, 050000, Казахстан",
+        "address": {
+          "amenity": "Казахстанско-Британский Технический Университет",
+          "house_number": "59",
+          "road": "улица Толе би",
+          "neighbourhood": "Золотой квадрат",
+          "city_district": "Алмалинский район",
+          "city": "Алматы",
+          "ISO3166-2-lvl4": "KZ-75",
+          "postcode": "050000",
+          "country": "Казахстан",
+          "country_code": "kz"
+        },
+        "boundingbox": [
+          "43.2551709",
+          "43.2563013",
+          "76.9424070",
+          "76.9438500"
+        ]
+      }
+    ],
+    "fetched_at": "2026-12-01T11:58:43.662795+00:00"
+  },
+  {
+    "short_name": "KIMEP",
+    "query": "KIMEP University Almaty",
+    "status": "ok",
+    "hits": [
+      {
+        "place_id": 213767627,
+        "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+        "osm_type": "way",
+        "osm_id": 354909939,
+        "lat": "43.2416004",
+        "lon": "76.9552551",
+        "category": "amenity",
+        "type": "university",
+        "place_rank": 30,
+        "importance": 0.3538242275522032,
+        "addresstype": "amenity",
+        "name": "Университет КИМЭП",
+        "display_name": "Университет КИМЭП, улица Шокана Валиханова, Медеуский район, Алматы, 050050, Казахстан",
+        "address": {
+          "amenity": "Университет КИМЭП",
+          "road": "улица Шокана Валиханова",
+          "city_district": "Медеуский район",
+          "city": "Алматы",
+          "ISO3166-2-lvl4": "KZ-75",
+          "postcode": "050050",
+          "country": "Казахстан",
+          "country_code": "kz"
+        },
+        "boundingbox": [
+          "43.2404672",
+          "43.2427431",
+          "76.9536571",
+          "76.9568096"
+        ]
+      }
+    ],
+    "fetched_at": "2026-12-01T11:58:45.007130+00:00"
+  },
+  {
+    "short_name": "Narxoz",
+    "query": "Narxoz University Almaty",
+    "status": "ok",
+    "hits": [
+      {
+        "place_id": 212705738,
+        "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+        "osm_type": "way",
+        "osm_id": 27480946,
+        "lat": "43.2149423",
+        "lon": "76.8705958",
+        "category": "amenity",
+        "type": "university",
+        "place_rank": 30,
+        "importance": 0.35974352801595927,
+        "addresstype": "amenity",
+        "name": "Нархоз (университет)",
+        "display_name": "Нархоз (университет), 55, улица Жандосова, Микрорайоны, Ауэзовский район, Алматы, A10P8C9, Казахстан",
+        "address": {
+          "amenity": "Нархоз (университет)",
+          "house_number": "55",
+          "road": "улица Жандосова",
+          "suburb": "Микрорайоны",
+          "city_district": "Ауэзовский район",
+          "city": "Алматы",
+          "ISO3166-2-lvl4": "KZ-75",
+          "postcode": "A10P8C9",
+          "country": "Казахстан",
+          "country_code": "kz"
+        },
+        "boundingbox": [
+          "43.2142076",
+          "43.2159326",
+          "76.8700553",
+          "76.8729258"
+        ]
+      }
+    ],
+    "fetched_at": "2026-12-01T11:58:46.382202+00:00"
+  },
+  {
+    "short_name": "KazNMU",
+    "query": "Asfendiyarov Kazakh National Medical University Almaty",
+    "status": "ok",
+    "hits": [
+      {
+        "place_id": 428057988,
+        "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+        "osm_type": "relation",
+        "osm_id": 21430249,
+        "lat": "43.2529930",
+        "lon": "76.9311007",
+        "category": "amenity",
+        "type": "university",
+        "place_rank": 30,
+        "importance": 7.436255436021999e-05,
+        "addresstype": "amenity",
+        "name": "Казахский национальный медицинский университет имени С. Д. Асфендиярова",
+        "display_name": "Казахский национальный медицинский университет имени С. Д. Асфендиярова, улица Толе би, Золотой квадрат, Алмалинский район, Алматы, 050091, Казахстан",
+        "address": {
+          "amenity": "Казахский национальный медицинский университет имени С. Д. Асфендиярова",
+          "road": "улица Толе би",
+          "neighbourhood": "Золотой квадрат",
+          "city_district": "Алмалинский район",
+          "city": "Алматы",
+          "ISO3166-2-lvl4": "KZ-75",
+          "postcode": "050091",
+          "country": "Казахстан",
+          "country_code": "kz"
+        },
+        "boundingbox": [
+          "43.2521766",
+          "43.2538742",
+          "76.9294216",
+          "76.9327595"
+        ]
+      }
+    ],
+    "fetched_at": "2026-12-01T11:58:47.833944+00:00"
+  },
+  {
+    "short_name": "AlmaU",
+    "query": "Almaty Management University Almaty",
+    "status": "ok",
+    "hits": [
+      {
+        "place_id": 214134434,
+        "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+        "osm_type": "node",
+        "osm_id": 9791534452,
+        "lat": "43.2072640",
+        "lon": "76.8938037",
+        "category": "highway",
+        "type": "bus_stop",
+        "place_rank": 30,
+        "importance": 7.436255436021999e-05,
+        "addresstype": "highway",
+        "name": "Almaty Management University",
+        "display_name": "Almaty Management University, улица Розыбакиева, Орбита, Бостандыкский район, Алматы, 050060, Казахстан",
+        "address": {
+          "highway": "Almaty Management University",
+          "road": "улица Розыбакиева",
+          "suburb": "Орбита",
+          "city_district": "Бостандыкский район",
+          "city": "Алматы",
+          "ISO3166-2-lvl4": "KZ-75",
+          "postcode": "050060",
+          "country": "Казахстан",
+          "country_code": "kz"
+        },
+        "boundingbox": [
+          "43.2072140",
+          "43.2073140",
+          "76.8937537",
+          "76.8938537"
+        ]
+      },
+      {
+        "place_id": 214349302,
+        "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+        "osm_type": "way",
+        "osm_id": 377848313,
+        "lat": "43.2064642",
+        "lon": "76.8929582",
+        "category": "amenity",
+        "type": "university",
+        "place_rank": 30,
+        "importance": 7.436255436021999e-05,
+        "addresstype": "amenity",
+        "name": "Менеджмент Университет",
+        "display_name": "Менеджмент Университет, улица Дунаевского, Орбита, Бостандыкский район, Алматы, 050060, Казахстан",
+        "address": {
+          "amenity": "Менеджмент Университет",
+          "road": "улица Дунаевского",
+          "suburb": "Орбита",
+          "city_district": "Бостандыкский район",
+          "city": "Алматы",
+          "ISO3166-2-lvl4": "KZ-75",
+          "postcode": "050060",
+          "country": "Казахстан",
+          "country_code": "kz"
+        },
+        "boundingbox": [
+          "43.2055105",
+          "43.2070493",
+          "76.8921591",
+          "76.8937889"
+        ]
+      }
+    ],
+    "fetched_at": "2026-12-01T11:58:49.567197+00:00"
+  },
+  {
+    "short_name": "IITU",
+    "query": "International Information Technology University Almaty",
+    "status": "ok",
+    "hits": [],
+    "fetched_at": "2026-12-01T11:58:51.112306+00:00"
+  },
+  {
+    "short_name": "KazNPU",
+    "query": "Abai Kazakh National Pedagogical University Almaty",
+    "status": "ok",
+    "hits": [
+      {
+        "place_id": 212592052,
+        "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+        "osm_type": "way",
+        "osm_id": 1068989521,
+        "lat": "43.2562752",
+        "lon": "76.9534392",
+        "category": "amenity",
+        "type": "university",
+        "place_rank": 30,
+        "importance": 0.43561499490559125,
+        "addresstype": "amenity",
+        "name": "Казахский национальный педагогический университет имени Абая",
+        "display_name": "Казахский национальный педагогический университет имени Абая, улица Казыбек би, Золотой квадрат, Медеуский район, Алматы, A25Y5H4, Казахстан",
+        "address": {
+          "amenity": "Казахский национальный педагогический университет имени Абая",
+          "road": "улица Казыбек би",
+          "neighbourhood": "Золотой квадрат",
+          "city_district": "Медеуский район",
+          "city": "Алматы",
+          "ISO3166-2-lvl4": "KZ-75",
+          "postcode": "A25Y5H4",
+          "country": "Казахстан",
+          "country_code": "kz"
+        },
+        "boundingbox": [
+          "43.2554387",
+          "43.2571139",
+          "76.9517613",
+          "76.9550393"
+        ]
+      }
+    ],
+    "fetched_at": "2026-12-01T11:58:52.552974+00:00"
+  },
+  {
+    "short_name": "UIB",
+    "query": "University of International Business Almaty",
+    "status": "ok",
+    "hits": [],
+    "fetched_at": "2026-12-01T11:58:54.205186+00:00"
+  },
+  {
+    "short_name": "NU",
+    "query": "Nazarbayev University Astana",
+    "status": "ok",
+    "hits": [
+      {
+        "place_id": 215531464,
+        "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+        "osm_type": "way",
+        "osm_id": 424894683,
+        "lat": "51.0920744",
+        "lon": "71.3976479",
+        "category": "amenity",
+        "type": "university",
+        "place_rank": 30,
+        "importance": 0.348606766793213,
+        "addresstype": "amenity",
+        "name": "Назарбаев Университет",
+        "display_name": "Назарбаев Университет, 53, проспект Кабанбай Батыра, район Нура, Астана, 010000, Казахстан",
+        "address": {
+          "amenity": "Назарбаев Университет",
+          "house_number": "53",
+          "road": "проспект Кабанбай Батыра",
+          "city_district": "район Нура",
+          "city": "Астана",
+          "ISO3166-2-lvl15": "KZ-AST",
+          "state": "Астана",
+          "ISO3166-2-lvl4": "KZ-71",
+          "postcode": "010000",
+          "country": "Казахстан",
+          "country_code": "kz"
+        },
+        "boundingbox": [
+          "51.0855043",
+          "51.0995114",
+          "71.3908868",
+          "71.4047075"
+        ]
+      },
+      {
+        "place_id": 215442856,
+        "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+        "osm_type": "way",
+        "osm_id": 424894670,
+        "lat": "51.0904437",
+        "lon": "71.3983587",
+        "category": "building",
+        "type": "university",
+        "place_rank": 30,
+        "importance": 6.872587167158034e-05,
+        "addresstype": "building",
+        "name": "Назарбаев Университет",
+        "display_name": "Назарбаев Университет, 53, проспект Кабанбай Батыра, район Нура, Астана, 010000, Казахстан",
+        "address": {
+          "building": "Назарбаев Университет",
+          "house_number": "53",
+          "road": "проспект Кабанбай Батыра",
+          "city_district": "район Нура",
+          "city": "Астана",
+          "ISO3166-2-lvl15": "KZ-AST",
+          "state": "Астана",
+          "ISO3166-2-lvl4": "KZ-71",
+          "postcode": "010000",
+          "country": "Казахстан",
+          "country_code": "kz"
+        },
+        "boundingbox": [
+          "51.0898162",
+          "51.0910867",
+          "71.3959166",
+          "71.4006864"
+        ]
+      }
+    ],
+    "fetched_at": "2026-12-01T11:58:55.921083+00:00"
+  },
+  {
+    "short_name": "ENU",
+    "query": "Eurasian National University Astana",
+    "status": "ok",
+    "hits": [
+      {
+        "place_id": 215814696,
+        "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+        "osm_type": "relation",
+        "osm_id": 13009591,
+        "lat": "51.1601126",
+        "lon": "71.4645985",
+        "category": "amenity",
+        "type": "university",
+        "place_rank": 30,
+        "importance": 0.3933592766861344,
+        "addresstype": "amenity",
+        "name": "Евразийский Национальный Университет им. Льва Николаевича Гумилева",
+        "display_name": "Евразийский Национальный Университет им. Льва Николаевича Гумилева, улица Пушкина, район Байконур, Астана, 010000, Казахстан",
+        "address": {
+          "amenity": "Евразийский Национальный Университет им. Льва Николаевича Гумилева",
+          "road": "улица Пушкина",
+          "city_district": "район Байконур",
+          "city": "Астана",
+          "ISO3166-2-lvl15": "KZ-AST",
+          "state": "Астана",
+          "ISO3166-2-lvl4": "KZ-71",
+          "postcode": "010000",
+          "country": "Казахстан",
+          "country_code": "kz"
+        },
+        "boundingbox": [
+          "51.1546284",
+          "51.1613632",
+          "71.4624247",
+          "71.4730663"
+        ]
+      }
+    ],
+    "fetched_at": "2026-12-01T11:58:57.205555+00:00"
+  },
+  {
+    "short_name": "AITU",
+    "query": "Astana IT University Astana",
+    "status": "ok",
+    "hits": [
+      {
+        "place_id": 214070368,
+        "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+        "osm_type": "node",
+        "osm_id": 10575843769,
+        "lat": "51.0908607",
+        "lon": "71.4184149",
+        "category": "amenity",
+        "type": "university",
+        "place_rank": 30,
+        "importance": 6.872587167158034e-05,
+        "addresstype": "amenity",
+        "name": "Astana IT University",
+        "display_name": "Astana IT University, С1, проспект Мангилик Ел, район Есиль, Астана, 010000, Казахстан",
+        "address": {
+          "amenity": "Astana IT University",
+          "house_number": "С1",
+          "road": "проспект Мангилик Ел",
+          "city_district": "район Есиль",
+          "city": "Астана",
+          "ISO3166-2-lvl15": "KZ-AST",
+          "state": "Астана",
+          "ISO3166-2-lvl4": "KZ-71",
+          "postcode": "010000",
+          "country": "Казахстан",
+          "country_code": "kz"
+        },
+        "boundingbox": [
+          "51.0908107",
+          "51.0909107",
+          "71.4183649",
+          "71.4184649"
+        ]
+      }
+    ],
+    "fetched_at": "2026-12-01T11:58:58.671825+00:00"
+  },
+  {
+    "short_name": "KazATU",
+    "query": "Seifullin Kazakh Agrotechnical University Astana",
+    "status": "ok",
+    "hits": [],
+    "fetched_at": "2026-12-01T11:58:59.968093+00:00"
+  },
+  {
+    "short_name": "MNU",
+    "query": "Maqsut Narikbayev University Astana",
+    "status": "ok",
+    "hits": [],
+    "fetched_at": "2026-12-01T11:59:01.644939+00:00"
+  },
+  {
+    "short_name": "SKU",
+    "query": "Auezov South Kazakhstan University Shymkent",
+    "status": "ok",
+    "hits": [
+      {
+        "place_id": 214786917,
+        "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+        "osm_type": "way",
+        "osm_id": 114661661,
+        "lat": "42.3210933",
+        "lon": "69.5902326",
+        "category": "amenity",
+        "type": "university",
+        "place_rank": 30,
+        "importance": 0.35642684290255977,
+        "addresstype": "amenity",
+        "name": "Южно-Казахстанский Государственный университет имени М. Ауэзова",
+        "display_name": "Южно-Казахстанский Государственный университет имени М. Ауэзова, проспект Б.Момышулы, Аль-Фарабийский район, Шымкент, 160018, Казахстан",
+        "address": {
+          "amenity": "Южно-Казахстанский Государственный университет имени М. Ауэзова",
+          "road": "проспект Б.Момышулы",
+          "city_district": "Аль-Фарабийский район",
+          "city": "Шымкент",
+          "ISO3166-2-lvl4": "KZ-79",
+          "postcode": "160018",
+          "country": "Казахстан",
+          "country_code": "kz"
+        },
+        "boundingbox": [
+          "42.3196005",
+          "42.3226981",
+          "69.5876259",
+          "69.5932493"
+        ]
+      }
+    ],
+    "fetched_at": "2026-12-01T11:59:03.009637+00:00"
+  },
+  {
+    "short_name": "SKMA",
+    "query": "South Kazakhstan Medical Academy Shymkent",
+    "status": "ok",
+    "hits": [
+      {
+        "place_id": 428680142,
+        "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+        "osm_type": "relation",
+        "osm_id": 21414360,
+        "lat": "42.3157394",
+        "lon": "69.5893165",
+        "category": "amenity",
+        "type": "university",
+        "place_rank": 30,
+        "importance": 6.05699244677961e-05,
+        "addresstype": "amenity",
+        "name": "Южно-Казахстанская Медицинская Академия",
+        "display_name": "Южно-Казахстанская Медицинская Академия, Декхан улица, Аль-Фарабийский район, Шымкент, 160018, Казахстан",
+        "address": {
+          "amenity": "Южно-Казахстанская Медицинская Академия",
+          "road": "Декхан улица",
+          "city_district": "Аль-Фарабийский район",
+          "city": "Шымкент",
+          "ISO3166-2-lvl4": "KZ-79",
+          "postcode": "160018",
+          "country": "Казахстан",
+          "country_code": "kz"
+        },
+        "boundingbox": [
+          "42.3144547",
+          "42.3163994",
+          "69.5884245",
+          "69.5917046"
+        ]
+      }
+    ],
+    "fetched_at": "2026-12-01T11:59:04.840908+00:00"
+  },
+  {
+    "short_name": "KarU",
+    "query": "Buketov Karaganda University",
+    "status": "ok",
+    "hits": [
+      {
+        "place_id": 215109611,
+        "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+        "osm_type": "node",
+        "osm_id": 691232294,
+        "lat": "49.7705481",
+        "lon": "73.1261890",
+        "category": "amenity",
+        "type": "university",
+        "place_rank": 30,
+        "importance": 6.328603036540807e-05,
+        "addresstype": "amenity",
+        "name": "Karaganda Buketov University",
+        "display_name": "Karaganda Buketov University, 28, Университетская улица, Юго-восток, Караганда, Карагандинская область, 100024, Казахстан",
+        "address": {
+          "amenity": "Karaganda Buketov University",
+          "house_number": "28",
+          "road": "Университетская улица",
+          "suburb": "Юго-восток",
+          "city": "Караганда",
+          "state": "Карагандинская область",
+          "ISO3166-2-lvl4": "KZ-35",
+          "postcode": "100024",
+          "country": "Казахстан",
+          "country_code": "kz"
+        },
+        "boundingbox": [
+          "49.7704981",
+          "49.7705981",
+          "73.1261390",
+          "73.1262390"
+        ]
+      }
+    ],
+    "fetched_at": "2026-12-01T11:59:07.405231+00:00"
+  },
+  {
+    "short_name": "KarTU",
+    "query": "Karaganda Technical University",
+    "status": "ok",
+    "hits": [],
+    "fetched_at": "2026-12-01T11:59:08.874764+00:00"
+  },
+  {
+    "short_name": "KMU",
+    "query": "Karaganda Medical University",
+    "status": "ok",
+    "hits": [],
+    "fetched_at": "2026-12-01T11:59:10.298145+00:00"
+  },
+  {
+    "short_name": "Zhubanov",
+    "query": "Zhubanov Aktobe Regional University",
+    "status": "ok",
+    "hits": [],
+    "fetched_at": "2026-12-01T11:59:11.737097+00:00"
+  },
+  {
+    "short_name": "ToU",
+    "query": "Toraighyrov University Pavlodar",
+    "status": "ok",
+    "hits": [
+      {
+        "place_id": 215662380,
+        "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+        "osm_type": "way",
+        "osm_id": 273732645,
+        "lat": "52.2664860",
+        "lon": "76.9670347",
+        "category": "amenity",
+        "type": "university",
+        "place_rank": 30,
+        "importance": 0.3202715765630289,
+        "addresstype": "amenity",
+        "name": "Торайгыров Университет",
+        "display_name": "Торайгыров Университет, 64, улица Ломова, Южный, Павлодар, Павлодар Г.А., Павлодарская область, 140001, Казахстан",
+        "address": {
+          "amenity": "Торайгыров Университет",
+          "house_number": "64",
+          "road": "улица Ломова",
+          "suburb": "Южный",
+          "city": "Павлодар",
+          "county": "Павлодар Г.А.",
+          "state": "Павлодарская область",
+          "ISO3166-2-lvl4": "KZ-55",
+          "postcode": "140001",
+          "country": "Казахстан",
+          "country_code": "kz"
+        },
+        "boundingbox": [
+          "52.2646503",
+          "52.2682247",
+          "76.9642799",
+          "76.9686632"
+        ]
+      }
+    ],
+    "fetched_at": "2026-12-01T11:59:13.117495+00:00"
+  },
+  {
+    "short_name": "KRU",
+    "query": "Baitursynov Kostanay State University",
+    "status": "ok",
+    "hits": [],
+    "fetched_at": "2026-12-01T11:59:14.460346+00:00"
+  },
+  {
+    "short_name": "EKU",
+    "query": "Amanzholov East Kazakhstan University",
+    "status": "ok",
+    "hits": [],
+    "fetched_at": "2026-12-01T11:59:15.838384+00:00"
+  },
+  {
+    "short_name": "Shakarim",
+    "query": "Shakarim University Semey",
+    "status": "ok",
+    "hits": [],
+    "fetched_at": "2026-12-01T11:59:17.409734+00:00"
+  },
+  {
+    "short_name": "AtyrauU",
+    "query": "Dosmukhamedov Atyrau University",
+    "status": "ok",
+    "hits": [],
+    "fetched_at": "2026-12-01T11:59:18.736262+00:00"
+  },
+  {
+    "short_name": "Yessenov",
+    "query": "Yessenov University Aktau",
+    "status": "ok",
+    "hits": [
+      {
+        "place_id": 204382259,
+        "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+        "osm_type": "way",
+        "osm_id": 415281447,
+        "lat": "43.6812243",
+        "lon": "51.1690704",
+        "category": "building",
+        "type": "university",
+        "place_rank": 30,
+        "importance": 5.7338063630075796e-05,
+        "addresstype": "building",
+        "name": "Yessenov University",
+        "display_name": "Yessenov University, 32 микрорайон, Актау, городская администрация Актау, Мангистауская область, 130000, Казахстан",
+        "address": {
+          "building": "Yessenov University",
+          "neighbourhood": "32 микрорайон",
+          "city": "Актау",
+          "county": "городская администрация Актау",
+          "state": "Мангистауская область",
+          "ISO3166-2-lvl4": "KZ-47",
+          "postcode": "130000",
+          "country": "Казахстан",
+          "country_code": "kz"
+        },
+        "boundingbox": [
+          "43.6806082",
+          "43.6818342",
+          "51.1680463",
+          "51.1697270"
+        ]
+      },
+      {
+        "place_id": 203654609,
+        "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+        "osm_type": "way",
+        "osm_id": 326732687,
+        "lat": "43.6853827",
+        "lon": "51.1655648",
+        "category": "leisure",
+        "type": "sports_centre",
+        "place_rank": 30,
+        "importance": 5.7338063630075796e-05,
+        "addresstype": "leisure",
+        "name": "Yessenov University",
+        "display_name": "Yessenov University, 1/2, 32 микрорайон, Актау, городская администрация Актау, Мангистауская область, 130000, Казахстан",
+        "address": {
+          "leisure": "Yessenov University",
+          "house_number": "1/2",
+          "road": "32 микрорайон",
+          "neighbourhood": "32 микрорайон",
+          "city": "Актау",
+          "county": "городская администрация Актау",
+          "state": "Мангистауская область",
+          "ISO3166-2-lvl4": "KZ-47",
+          "postcode": "130000",
+          "country": "Казахстан",
+          "country_code": "kz"
+        },
+        "boundingbox": [
+          "43.6850697",
+          "43.6856956",
+          "51.1651057",
+          "51.1660238"
+        ]
+      }
+    ],
+    "fetched_at": "2026-12-01T11:59:20.110251+00:00"
+  },
+  {
+    "short_name": "WKU",
+    "query": "Utemisov West Kazakhstan University Uralsk",
+    "status": "ok",
+    "hits": [],
+    "fetched_at": "2026-12-01T11:59:22.046387+00:00"
+  },
+  {
+    "short_name": "Dulaty",
+    "query": "Dulaty Taraz University",
+    "status": "ok",
+    "hits": [],
+    "fetched_at": "2026-12-01T11:59:23.457114+00:00"
+  },
+  {
+    "short_name": "KokshetauU",
+    "query": "Ualikhanov Kokshetau University",
+    "status": "ok",
+    "hits": [],
+    "fetched_at": "2026-12-01T11:59:24.848476+00:00"
+  },
+  {
+    "short_name": "ZhetysuU",
+    "query": "Zhansugurov Zhetysu University Taldykorgan",
+    "status": "ok",
+    "hits": [],
+    "fetched_at": "2026-12-01T11:59:26.097157+00:00"
+  },
+  {
+    "short_name": "NKU",
+    "query": "Kozybayev North Kazakhstan University Petropavl",
+    "status": "ok",
+    "hits": [],
+    "fetched_at": "2026-12-01T11:59:27.812801+00:00"
+  },
+  {
+    "short_name": "KorkytAta",
+    "query": "Korkyt Ata Kyzylorda University",
+    "status": "ok",
+    "hits": [],
+    "fetched_at": "2026-12-01T11:59:29.114907+00:00"
+  },
+  {
+    "short_name": "Yasawi",
+    "query": "Akhmet Yasawi University Turkistan",
+    "status": "ok",
+    "hits": [],
+    "fetched_at": "2026-12-01T11:59:30.686002+00:00"
+  }
+]

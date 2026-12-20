@@ -1,0 +1,12 @@
+﻿order,station,station_en,lat,lon,coord_source,osm_id
+1,Райымбек батыр,Raiymbek batyr,43.2712,76.9448,verified_metro_coords,
+2,Жибек Жолы,Zhibek Zholy,43.2602,76.9459,verified_metro_coords,
+3,Алмалы,Almaly,43.252,76.9445,verified_metro_coords,
+4,Абай,Abay,43.2422,76.9488,verified_metro_coords,
+5,Байконур,Baikonur,43.24,76.9295,verified_metro_coords,
+6,Театр им. М. Ауэзова,Auezov Theater,43.2404,76.9173,verified_metro_coords,
+7,Алатау,Alatau,43.2374,76.8977,verified_metro_coords,
+8,Сайран,Sairan,43.2364,76.8768,verified_metro_coords,
+9,Москва,Moskva,43.231676,76.86876,osm_nominatim_api,9939594025.0
+10,Сарыарка,Saryarka,43.2229,76.8548,verified_metro_coords,
+11,Бауыржан Момышулы,Baurzhan Momyshuly,43.2145,76.8427,verified_metro_coords,

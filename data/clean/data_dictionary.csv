@@ -1,0 +1,37 @@
+﻿column,dtype,unit,source,meaning
+source,string,-,Web scraping,"Origin listing platform (nedvizhka.kz, etagi.com, kn.kz)"
+external_id,string,-,Web scraping,Unique listing identifier on origin platform
+url,string,-,Web scraping,Public listing URL
+city,string,-,Web scraping,Normalized Kazakhstan city name
+district,string,-,Derived / Scraping,Standardized administrative district (8 official districts for Almaty)
+is_almaty,bool,-,Derived,True if listing is in Almaty agglomeration
+title,string,-,Web scraping,Listing headline text
+address_clean,string,-,Cleaning (PII scrubbed),Street/microdistrict address with door numbers and phones redacted
+price_kzt,float64,KZT/month,Web scraping,Monthly apartment asking rent in Kazakhstani tenge
+rooms,int64,rooms,Regex / Scraping,Number of habitable rooms (1 to 6)
+area_m2,float64,m²,Web scraping,Total floor area in square meters
+price_per_m2,float64,KZT/m²/month,Derived,Monthly rent divided by total floor area
+floor,float64,floor,Regex / Scraping,Apartment floor level
+total_floors,float64,floors,Regex / Scraping,Total stories in building
+year_built,float64,year,Regex / Scraping,Building construction year
+lat,float64,degrees WGS84,Scraping / Geocode,Latitude (exact GPS or district centroid fallback)
+lon,float64,degrees WGS84,Scraping / Geocode,Longitude (exact GPS or district centroid fallback)
+coord_precision,string,-,Derived,'exact_gps' or 'district_centroid'
+nearest_uni_short,string,-,NumPy + OSM API,Abbreviation of geographically nearest university campus
+nearest_uni_name,string,-,NumPy + OSM API,Full name of nearest university campus
+dist_nearest_uni_km,float64,km,NumPy Haversine,Great-circle distance to nearest university campus
+nearest_metro,string,-,NumPy + OSM API,Nearest Almaty Metro station (Almaty listings only)
+dist_metro_km,float64,km,NumPy Haversine,Great-circle distance to nearest Almaty Metro station
+cost_per_room_kzt,float64,KZT/month,Derived,Monthly rent divided by room count
+cost_2_roommates_kzt,float64,KZT/month,Derived,Monthly rent split equally between 2 roommates
+cost_3_roommates_kzt,float64,KZT/month,Derived,Monthly rent split between 3 roommates (for >=2-room flats)
+affordability_tier,string,-,Derived,Flat monthly rent tier (Budget / Moderate / Mid-Market / Premium)
+is_furnished,bool,-,Regex / Scraping,True if apartment is advertised as furnished
+has_internet,bool,-,Regex / Scraping,True if internet/Wi-Fi is mentioned
+has_ac,bool,-,Regex / Scraping,True if air conditioning is mentioned
+for_students_flag,bool,-,Scraping / Regex,True if explicitly tagged student-friendly
+seller_type,string,-,Web scraping,Advertiser category (owner vs agency/realtor)
+photos_count,float64,count,Web scraping,Number of photos attached to listing
+published_date,string,YYYY-MM-DD,Parsed date,Listing publication date
+scraped_at,string,ISO-8601 UTC,Collection metadata,UTC timestamp when listing was scraped
+is_generated,bool,-,Integrity flag,False for all rows (0% synthetic data)

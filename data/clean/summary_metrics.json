@@ -1,0 +1,649 @@
+{
+  "n_raw": 1655,
+  "n_clean": 1177,
+  "n_almaty": 612,
+  "n_synthetic": 0,
+  "sources": {
+    "nedvizhka.kz": 592,
+    "etagi.com": 398,
+    "kn.kz": 187
+  },
+  "cities": {
+    "Алматы": 612,
+    "Астана": 346,
+    "Караганда": 41,
+    "Шымкент": 39,
+    "Актобе": 25,
+    "Атырау": 18,
+    "Уральск": 17,
+    "Усть-Каменогорск": 13,
+    "Актау": 13,
+    "Тараз": 12,
+    "Костанай": 11,
+    "Семей": 10,
+    "Павлодар": 7,
+    "Кызылорда": 7,
+    "Туркестан": 4,
+    "Талдыкорган": 2
+  },
+  "almaty_median_rent_kzt": 380000.0,
+  "almaty_mean_rent_kzt": 482165.0294117647,
+  "almaty_median_m2_kzt": 6588.15,
+  "almaty_1r_median_kzt": 247500.0,
+  "almaty_2r_median_kzt": 380000.0,
+  "almaty_3r_median_kzt": 500000.0,
+  "astana_median_rent_kzt": 280000.0,
+  "shymkent_median_rent_kzt": 160000.0,
+  "karaganda_median_rent_kzt": 160000.0,
+  "pearson_r_dist_m2": -0.3862791134617146,
+  "pearson_p_dist_m2": 3.717654013462945e-21,
+  "s_bachelor_solo_pct": 0.0,
+  "s_master_solo_pct": 0.49019607843137253,
+  "s_master_2rm_pct": 13.725490196078432,
+  "s_120k_3rm_pct": 35.02202643171806,
+  "dated_count": 779,
+  "dated_unique_days": 66,
+  "peak_weekday": "Tuesday",
+  "rolling_median_rent_kzt": 250000.0,
+  "train_n": 941,
+  "test_n": 236,
+  "ols_almaty_b_area": 6214.417662100972,
+  "ols_almaty_b_rooms": 6496.739258956633,
+  "ols_almaty_b_dist": -2975.389044864284,
+  "ols_almaty_b_dist_p": 0.6432784903463222,
+  "ols_almaty_b_furn": 82435.7313376804,
+  "ols_almaty_r2": 0.6423526887070741,
+  "model_results": [
+    {
+      "Model": "1. Baseline (City+Rooms Median)",
+      "MAE (KZT)": 123814.0,
+      "RMSE (KZT)": 229239.0,
+      "MAPE (%)": 34.3,
+      "R2": 0.407
+    },
+    {
+      "Model": "2. Statsmodels OLS",
+      "MAE (KZT)": 99721.0,
+      "RMSE (KZT)": 175609.0,
+      "MAPE (%)": 30.1,
+      "R2": 0.652
+    },
+    {
+      "Model": "3. Ridge Regression",
+      "MAE (KZT)": 95788.0,
+      "RMSE (KZT)": 171661.0,
+      "MAPE (%)": 28.6,
+      "R2": 0.667
+    },
+    {
+      "Model": "4. HistGradientBoosting (log-target)",
+      "MAE (KZT)": 88674.0,
+      "RMSE (KZT)": 163998.0,
+      "MAPE (%)": 24.5,
+      "R2": 0.696
+    }
+  ],
+  "almaty_districts": [
+    {
+      "district": "Наурызбайский",
+      "n": 35,
+      "median_rent": 225000.0,
+      "p25_rent": 199999.5,
+      "p75_rent": 260000.0,
+      "median_price_m2": 4800.0,
+      "median_metro_km": 4.6,
+      "share_under_200k": 40.0
+    },
+    {
+      "district": "Турксибский",
+      "n": 22,
+      "median_rent": 225000.0,
+      "p25_rent": 186250.0,
+      "p75_rent": 270000.0,
+      "median_price_m2": 4393.0,
+      "median_metro_km": 6.2,
+      "share_under_200k": 40.9
+    },
+    {
+      "district": "Алатауский",
+      "n": 41,
+      "median_rent": 250000.0,
+      "p25_rent": 200000.0,
+      "p75_rent": 270000.0,
+      "median_price_m2": 4736.8,
+      "median_metro_km": 5.4,
+      "share_under_200k": 36.6
+    },
+    {
+      "district": "Алматы (район не указан)",
+      "n": 9,
+      "median_rent": 250000.0,
+      "p25_rent": 190000.0,
+      "p75_rent": 400000.0,
+      "median_price_m2": 5555.6,
+      "median_metro_km": 0.7,
+      "share_under_200k": 33.3
+    },
+    {
+      "district": "Жетысуский",
+      "n": 15,
+      "median_rent": 250000.0,
+      "p25_rent": 200000.0,
+      "p75_rent": 335000.0,
+      "median_price_m2": 4666.7,
+      "median_metro_km": 4.3,
+      "share_under_200k": 40.0
+    },
+    {
+      "district": "Ауэзовский",
+      "n": 54,
+      "median_rent": 275000.0,
+      "p25_rent": 222500.0,
+      "p75_rent": 350000.0,
+      "median_price_m2": 5527.8,
+      "median_metro_km": 1.3,
+      "share_under_200k": 22.2
+    },
+    {
+      "district": "Алмалинский",
+      "n": 111,
+      "median_rent": 350000.0,
+      "p25_rent": 290000.0,
+      "p75_rent": 430000.0,
+      "median_price_m2": 7142.9,
+      "median_metro_km": 1.0,
+      "share_under_200k": 9.0
+    },
+    {
+      "district": "Медеуский",
+      "n": 103,
+      "median_rent": 480000.0,
+      "p25_rent": 360000.0,
+      "p75_rent": 750000.0,
+      "median_price_m2": 7142.9,
+      "median_metro_km": 1.5,
+      "share_under_200k": 5.8
+    },
+    {
+      "district": "Бостандыкский",
+      "n": 222,
+      "median_rent": 500000.0,
+      "p25_rent": 380000.0,
+      "p75_rent": 700000.0,
+      "median_price_m2": 7320.5,
+      "median_metro_km": 1.8,
+      "share_under_200k": 2.7
+    }
+  ],
+  "city_summary": [
+    {
+      "city": "Алматы",
+      "n": 612,
+      "median_rent": 380000.0,
+      "mean_rent": 482165.0,
+      "median_price_m2": 6588.2,
+      "median_2rm_cost": 190000.0,
+      "mean_uni_dist_km": 2.5
+    },
+    {
+      "city": "Астана",
+      "n": 346,
+      "median_rent": 280000.0,
+      "mean_rent": 358713.9,
+      "median_price_m2": 5186.2,
+      "median_2rm_cost": 140000.0,
+      "mean_uni_dist_km": 2.3
+    },
+    {
+      "city": "Костанай",
+      "n": 11,
+      "median_rent": 220000.0,
+      "mean_rent": 198181.8,
+      "median_price_m2": 4035.1,
+      "median_2rm_cost": 110000.0,
+      "mean_uni_dist_km": 2.9
+    },
+    {
+      "city": "Атырау",
+      "n": 18,
+      "median_rent": 210000.0,
+      "mean_rent": 236111.1,
+      "median_price_m2": 3875.0,
+      "median_2rm_cost": 105000.0,
+      "mean_uni_dist_km": 1.8
+    },
+    {
+      "city": "Актау",
+      "n": 13,
+      "median_rent": 180000.0,
+      "mean_rent": 185230.8,
+      "median_price_m2": 2857.1,
+      "median_2rm_cost": 90000.0,
+      "mean_uni_dist_km": 3.6
+    },
+    {
+      "city": "Семей",
+      "n": 10,
+      "median_rent": 180000.0,
+      "mean_rent": 182000.0,
+      "median_price_m2": 3787.4,
+      "median_2rm_cost": 90000.0,
+      "mean_uni_dist_km": 2.9
+    },
+    {
+      "city": "Усть-Каменогорск",
+      "n": 13,
+      "median_rent": 180000.0,
+      "mean_rent": 178846.2,
+      "median_price_m2": 3846.2,
+      "median_2rm_cost": 90000.0,
+      "mean_uni_dist_km": 3.0
+    },
+    {
+      "city": "Караганда",
+      "n": 41,
+      "median_rent": 160000.0,
+      "mean_rent": 192926.8,
+      "median_price_m2": 3871.0,
+      "median_2rm_cost": 80000.0,
+      "mean_uni_dist_km": 3.1
+    },
+    {
+      "city": "Шымкент",
+      "n": 39,
+      "median_rent": 160000.0,
+      "mean_rent": 204102.6,
+      "median_price_m2": 3292.7,
+      "median_2rm_cost": 80000.0,
+      "mean_uni_dist_km": 6.1
+    },
+    {
+      "city": "Актобе",
+      "n": 25,
+      "median_rent": 150000.0,
+      "mean_rent": 184600.0,
+      "median_price_m2": 2833.3,
+      "median_2rm_cost": 75000.0,
+      "mean_uni_dist_km": 2.9
+    },
+    {
+      "city": "Уральск",
+      "n": 17,
+      "median_rent": 150000.0,
+      "mean_rent": 152058.8,
+      "median_price_m2": 2812.5,
+      "median_2rm_cost": 75000.0,
+      "mean_uni_dist_km": 5.4
+    },
+    {
+      "city": "Тараз",
+      "n": 12,
+      "median_rent": 135000.0,
+      "mean_rent": 156666.7,
+      "median_price_m2": 2582.0,
+      "median_2rm_cost": 67500.0,
+      "mean_uni_dist_km": 2.8
+    }
+  ],
+  "campus_summary": [
+    {
+      "nearest_uni_short": "Satbayev",
+      "n_nearby": 47.0,
+      "median_rent_kzt": 700000.0,
+      "median_m2_kzt": 9615.0,
+      "solo_under_180k_pct": 0.0,
+      "shared2_under_110k_pct": 0.0
+    },
+    {
+      "nearest_uni_short": "KIMEP",
+      "n_nearby": 51.0,
+      "median_rent_kzt": 600000.0,
+      "median_m2_kzt": 7143.0,
+      "solo_under_180k_pct": 3.9,
+      "shared2_under_110k_pct": 9.8
+    },
+    {
+      "nearest_uni_short": "KazNU",
+      "n_nearby": 40.0,
+      "median_rent_kzt": 600000.0,
+      "median_m2_kzt": 8258.0,
+      "solo_under_180k_pct": 5.0,
+      "shared2_under_110k_pct": 5.0
+    },
+    {
+      "nearest_uni_short": "UIB",
+      "n_nearby": 35.0,
+      "median_rent_kzt": 550000.0,
+      "median_m2_kzt": 7308.0,
+      "solo_under_180k_pct": 0.0,
+      "shared2_under_110k_pct": 2.9
+    },
+    {
+      "nearest_uni_short": "AlmaU",
+      "n_nearby": 74.0,
+      "median_rent_kzt": 450000.0,
+      "median_m2_kzt": 7000.0,
+      "solo_under_180k_pct": 2.7,
+      "shared2_under_110k_pct": 2.7
+    },
+    {
+      "nearest_uni_short": "IITU",
+      "n_nearby": 83.0,
+      "median_rent_kzt": 350000.0,
+      "median_m2_kzt": 6250.0,
+      "solo_under_180k_pct": 4.8,
+      "shared2_under_110k_pct": 9.6
+    },
+    {
+      "nearest_uni_short": "KBTU",
+      "n_nearby": 33.0,
+      "median_rent_kzt": 350000.0,
+      "median_m2_kzt": 6250.0,
+      "solo_under_180k_pct": 9.1,
+      "shared2_under_110k_pct": 15.2
+    },
+    {
+      "nearest_uni_short": "KazNMU",
+      "n_nearby": 67.0,
+      "median_rent_kzt": 320000.0,
+      "median_m2_kzt": 7105.0,
+      "solo_under_180k_pct": 11.9,
+      "shared2_under_110k_pct": 25.4
+    },
+    {
+      "nearest_uni_short": "KazNPU",
+      "n_nearby": 44.0,
+      "median_rent_kzt": 290000.0,
+      "median_m2_kzt": 5698.0,
+      "solo_under_180k_pct": 15.9,
+      "shared2_under_110k_pct": 29.5
+    },
+    {
+      "nearest_uni_short": "Narxoz",
+      "n_nearby": 135.0,
+      "median_rent_kzt": 260000.0,
+      "median_m2_kzt": 5385.0,
+      "solo_under_180k_pct": 14.1,
+      "shared2_under_110k_pct": 27.4
+    },
+    {
+      "nearest_uni_short": "SDU",
+      "n_nearby": 3.0,
+      "median_rent_kzt": 180000.0,
+      "median_m2_kzt": 3192.0,
+      "solo_under_180k_pct": 66.7,
+      "shared2_under_110k_pct": 66.7
+    }
+  ],
+  "bargains_sample": [
+    {
+      "district": "Медеуский",
+      "nearest_uni_short": "KazNPU",
+      "dist_nearest_uni_km": 1.0,
+      "rooms": 2,
+      "area_m2": 52.0,
+      "price_kzt": 120000.0,
+      "peer_median_kzt": 450000.0,
+      "discount_vs_peer_pct": -73.3
+    },
+    {
+      "district": "Бостандыкский",
+      "nearest_uni_short": "AlmaU",
+      "dist_nearest_uni_km": 0.5,
+      "rooms": 1,
+      "area_m2": 22.0,
+      "price_kzt": 120000.0,
+      "peer_median_kzt": 350000.0,
+      "discount_vs_peer_pct": -65.7
+    },
+    {
+      "district": "Бостандыкский",
+      "nearest_uni_short": "AlmaU",
+      "dist_nearest_uni_km": 1.7,
+      "rooms": 2,
+      "area_m2": 42.0,
+      "price_kzt": 160000.0,
+      "peer_median_kzt": 450000.0,
+      "discount_vs_peer_pct": -64.4
+    },
+    {
+      "district": "Медеуский",
+      "nearest_uni_short": "KIMEP",
+      "dist_nearest_uni_km": 1.2,
+      "rooms": 2,
+      "area_m2": 75.0,
+      "price_kzt": 200000.0,
+      "peer_median_kzt": 450000.0,
+      "discount_vs_peer_pct": -55.6
+    },
+    {
+      "district": "Бостандыкский",
+      "nearest_uni_short": "Narxoz",
+      "dist_nearest_uni_km": 0.9,
+      "rooms": 2,
+      "area_m2": 60.0,
+      "price_kzt": 200000.0,
+      "peer_median_kzt": 450000.0,
+      "discount_vs_peer_pct": -55.6
+    },
+    {
+      "district": "Бостандыкский",
+      "nearest_uni_short": "KazNU",
+      "dist_nearest_uni_km": 1.2,
+      "rooms": 1,
+      "area_m2": 31.0,
+      "price_kzt": 170000.0,
+      "peer_median_kzt": 350000.0,
+      "discount_vs_peer_pct": -51.4
+    },
+    {
+      "district": "Медеуский",
+      "nearest_uni_short": "KIMEP",
+      "dist_nearest_uni_km": 1.2,
+      "rooms": 1,
+      "area_m2": 65.0,
+      "price_kzt": 150000.0,
+      "peer_median_kzt": 305000.0,
+      "discount_vs_peer_pct": -50.8
+    },
+    {
+      "district": "Алмалинский",
+      "nearest_uni_short": "SDU",
+      "dist_nearest_uni_km": 0.6,
+      "rooms": 1,
+      "area_m2": 47.0,
+      "price_kzt": 150000.0,
+      "peer_median_kzt": 300000.0,
+      "discount_vs_peer_pct": -50.0
+    }
+  ],
+  "top_err_examples": [
+    {
+      "error_group": "Group A: Luxury / Elite-Class Under-prediction",
+      "city": "Алматы",
+      "district": "Медеуский",
+      "rooms": 3,
+      "area_m2": 140.0,
+      "price_kzt": 2500000.0,
+      "predicted_kzt": 1014006.0,
+      "residual_kzt": 1485994.0
+    },
+    {
+      "error_group": "Group A: Luxury / Elite-Class Under-prediction",
+      "city": "Алматы",
+      "district": "Медеуский",
+      "rooms": 5,
+      "area_m2": 150.0,
+      "price_kzt": 1700000.0,
+      "predicted_kzt": 884852.0,
+      "residual_kzt": 815148.0
+    },
+    {
+      "error_group": "Group A: Luxury / Elite-Class Under-prediction",
+      "city": "Алматы",
+      "district": "Медеуский",
+      "rooms": 5,
+      "area_m2": 280.0,
+      "price_kzt": 2000000.0,
+      "predicted_kzt": 1247041.0,
+      "residual_kzt": 752959.0
+    },
+    {
+      "error_group": "Group A: Luxury / Elite-Class Under-prediction",
+      "city": "Алматы",
+      "district": "Медеуский",
+      "rooms": 3,
+      "area_m2": 100.0,
+      "price_kzt": 1000000.0,
+      "predicted_kzt": 595385.0,
+      "residual_kzt": 404615.0
+    },
+    {
+      "error_group": "Group B: Unrenovated / Peripheral Over-prediction",
+      "city": "Алматы",
+      "district": "Бостандыкский",
+      "rooms": 3,
+      "area_m2": 150.0,
+      "price_kzt": 800000.0,
+      "predicted_kzt": 1190188.0,
+      "residual_kzt": -390188.0
+    },
+    {
+      "error_group": "Group B: Unrenovated / Peripheral Over-prediction",
+      "city": "Алматы",
+      "district": "Медеуский",
+      "rooms": 3,
+      "area_m2": 165.0,
+      "price_kzt": 700000.0,
+      "predicted_kzt": 1073726.0,
+      "residual_kzt": -373726.0
+    },
+    {
+      "error_group": "Group A: Luxury / Elite-Class Under-prediction",
+      "city": "Алматы",
+      "district": "Бостандыкский",
+      "rooms": 2,
+      "area_m2": 65.0,
+      "price_kzt": 820000.0,
+      "predicted_kzt": 456967.0,
+      "residual_kzt": 363033.0
+    },
+    {
+      "error_group": "Group A: Luxury / Elite-Class Under-prediction",
+      "city": "Алматы",
+      "district": "Бостандыкский",
+      "rooms": 3,
+      "area_m2": 75.0,
+      "price_kzt": 1000000.0,
+      "predicted_kzt": 656184.0,
+      "residual_kzt": 343816.0
+    },
+    {
+      "error_group": "Group B: Unrenovated / Peripheral Over-prediction",
+      "city": "Астана",
+      "district": "Есиль",
+      "rooms": 5,
+      "area_m2": 260.0,
+      "price_kzt": 750000.0,
+      "predicted_kzt": 1086533.0,
+      "residual_kzt": -336533.0
+    },
+    {
+      "error_group": "Group A: Luxury / Elite-Class Under-prediction",
+      "city": "Алматы",
+      "district": "Медеуский",
+      "rooms": 3,
+      "area_m2": 102.0,
+      "price_kzt": 900000.0,
+      "predicted_kzt": 568042.0,
+      "residual_kzt": 331958.0
+    }
+  ],
+  "budget_eval": [
+    {
+      "Scenario": "State Bachelor Stipend (2026)",
+      "Category": "Official Stipend",
+      "Budget/Student (KZT)": 47135,
+      "Roommates": 1,
+      "Almaty Eligible Flats (%)": 0.0,
+      "Target-Size Flats (%)": 0.0
+    },
+    {
+      "Scenario": "Pedagogical/Medical Bachelor Stipend",
+      "Category": "Official Stipend",
+      "Budget/Student (KZT)": 75600,
+      "Roommates": 1,
+      "Almaty Eligible Flats (%)": 0.2,
+      "Target-Size Flats (%)": 0.0
+    },
+    {
+      "Scenario": "State Master Stipend (2026)",
+      "Category": "Official Stipend",
+      "Budget/Student (KZT)": 107061,
+      "Roommates": 1,
+      "Almaty Eligible Flats (%)": 0.5,
+      "Target-Size Flats (%)": 1.3
+    },
+    {
+      "Scenario": "State Doctoral Stipend (2026)",
+      "Category": "Official Stipend",
+      "Budget/Student (KZT)": 240000,
+      "Roommates": 1,
+      "Almaty Eligible Flats (%)": 17.8,
+      "Target-Size Flats (%)": 49.4
+    },
+    {
+      "Scenario": "Solo Student (Family Support / Modest)",
+      "Category": "Solo Student",
+      "Budget/Student (KZT)": 120000,
+      "Roommates": 1,
+      "Almaty Eligible Flats (%)": 1.6,
+      "Target-Size Flats (%)": 5.1
+    },
+    {
+      "Scenario": "Solo Working Student",
+      "Category": "Solo Student",
+      "Budget/Student (KZT)": 180000,
+      "Roommates": 1,
+      "Almaty Eligible Flats (%)": 8.0,
+      "Target-Size Flats (%)": 27.2
+    },
+    {
+      "Scenario": "2 Roommates (80k KZT/person)",
+      "Category": "Shared Flat",
+      "Budget/Student (KZT)": 80000,
+      "Roommates": 2,
+      "Almaty Eligible Flats (%)": 4.4,
+      "Target-Size Flats (%)": 0.9
+    },
+    {
+      "Scenario": "2 Roommates (110k KZT/person)",
+      "Category": "Shared Flat",
+      "Budget/Student (KZT)": 110000,
+      "Roommates": 2,
+      "Almaty Eligible Flats (%)": 15.0,
+      "Target-Size Flats (%)": 4.8
+    },
+    {
+      "Scenario": "3 Roommates (90k KZT/person)",
+      "Category": "Shared Flat",
+      "Budget/Student (KZT)": 90000,
+      "Roommates": 3,
+      "Almaty Eligible Flats (%)": 15.4,
+      "Target-Size Flats (%)": 6.5
+    },
+    {
+      "Scenario": "3 Roommates (120k KZT/person)",
+      "Category": "Shared Flat",
+      "Budget/Student (KZT)": 120000,
+      "Roommates": 3,
+      "Almaty Eligible Flats (%)": 35.0,
+      "Target-Size Flats (%)": 20.4
+    }
+  ],
+  "top20_error_groups": {
+    "Group A: Luxury / Elite-Class Under-prediction": 10,
+    "Group B: Unrenovated / Peripheral Over-prediction": 10
+  },
+  "residual_phones": 0
+}
