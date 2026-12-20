@@ -39,15 +39,28 @@ def verify_all() -> None:
     assert int(df["is_generated"].sum()) == 0, "Expected 0% generated rows"
     assert df.duplicated(subset=["source", "external_id"]).sum() == 0, "Found duplicate (source, external_id)"
 
-    phone_pat = re.compile(r"(?:\+?7|8)[\s\-\(]*\d{3}[\s\-\)]*\d{2,3}[\s\-]*\d{0,2}")
-    rem_phones = int(
-        df["address_clean"].fillna("").str.contains(phone_pat).sum()
-        + df["title"].fillna("").str.contains(phone_pat).sum()
+    phone_pat = re.compile(r"(?:\+?7|8)[\s\-\(]*\d{3}[\s\-\)]*\d{2,3}[\s\-]*\d{2}")
+    rem_phones = sum(
+        int(df[c].fillna("").astype(str).str.contains(phone_pat).sum())
+        for c in df.select_dtypes(include="object").columns
     )
     assert rem_phones == 0, f"Residual phone strings found: {rem_phones}"
+    digit_leaks = int(df["nlp_text_clean"].fillna("").str.contains(r"\d").sum())
+    assert digit_leaks == 0, f"Digit leakage in nlp_text_clean: {digit_leaks}"
+    assert int(df.loc[df["coord_precision"] == "district_centroid", "osrm_drive_uni_min"].notna().sum()) == 0, "Centroid rows must not have OSRM values"
+    assert int(df.loc[df["city"] != "Алматы", "student_transit_pass_kzt"].notna().sum()) == 0, "Non-Almaty transit pass must be NaN"
 
     with sqlite3.connect(DB_PATH) as conn:
-        for tbl in ["raw_listings", "clean_listings", "universities", "almaty_metro", "student_budgets", "cleaning_audit", "data_dictionary"]:
+        for tbl in [
+            "raw_listings",
+            "clean_listings",
+            "universities",
+            "almaty_metro",
+            "student_budgets",
+            "cleaning_audit",
+            "data_dictionary",
+            "listing_snapshots",
+        ]:
             cnt = conn.execute(f"SELECT COUNT(*) FROM {tbl}").fetchone()[0]
             assert cnt > 0, f"SQLite table {tbl} is empty!"
             print(f"  [OK] SQLite {tbl:18s}: {cnt:,} rows")
@@ -65,7 +78,7 @@ def verify_all() -> None:
     print(f"  [OK] analysis.ipynb: {len(code_execs)} code cells executed sequentially with 0 errors")
 
     pngs = sorted(FIG_DIR.glob("fig*.png"))
-    assert len(pngs) == 8, f"Expected 8 PNG figures, found {len(pngs)}"
+    assert len(pngs) == 10, f"Expected 10 PNG figures, found {len(pngs)}"
     print(f"  [OK] figures/: {len(pngs)} charts verified")
 
     rep_pages = count_pdf_pages(BASE_DIR / "report.pdf")
@@ -73,7 +86,7 @@ def verify_all() -> None:
     print(f"  [OK] report.pdf: {rep_pages} pages ({(BASE_DIR / 'report.pdf').stat().st_size:,} bytes)")
     print(f"  [OK] slides.pdf: {sld_pages} pages ({(BASE_DIR / 'slides.pdf').stat().st_size:,} bytes)")
     assert 10 <= rep_pages <= 16, f"Expected report.pdf 10-16 pages, got {rep_pages}"
-    assert sld_pages == 10, f"Expected slides.pdf 10 pages, got {sld_pages}"
+    assert sld_pages == 11, f"Expected slides.pdf 11 pages, got {sld_pages}"
 
     with open(CLEAN_DIR / "summary_metrics.json", encoding="utf-8") as f:
         m = json.load(f)
@@ -87,6 +100,9 @@ def verify_all() -> None:
 
 
 if __name__ == "__main__":
+    # Uses cached osrm_commute_cache.csv offline when present; queries OSRM only if missing
+    run_step("clean_and_build_db.py")
+    run_step("panel_tracker.py", ["--save"])
     run_step("clean_and_build_db.py")
     run_step("build_notebook.py")
     run_step("generate_docs.py")

@@ -423,6 +423,9 @@ def build_report(m: dict[str, Any], audit_df: pd.DataFrame, dd_df: pd.DataFrame)
     tc_map = {r["Scenario"]: r for r in m["total_cost_eval"]}
     tc_qyz = tc_map["QyzPU + Meal (~159.0k)"]
     tc_3rm = tc_map["3 Rm @ 120k/pp (>=2R)"]
+    sens_3rm = next(r for r in m["total_cost_sensitivity"] if r["Scenario"] == "3 Rm @ 120k/pp (>=2R)")
+    sens_vals_3rm = [v for k, v in sens_3rm.items() if k != "Scenario"]
+    sens_3rm_min, sens_3rm_max = min(sens_vals_3rm), max(sens_vals_3rm)
     ci_tr = m["boot_tab_vs_res_hgb_ci"]
     sig_txt = "statistically significant" if m["res_gain_significant"] else "NOT statistically distinguishable from zero (95% CI crosses 0)"
     pdf.sub_title("5.3 Exploratory Research Extensions: OSRM Commute, Total Cost Sensitivity, Leak-Free NLP Ablation & Spatial Checks")
@@ -434,13 +437,14 @@ def build_report(m: dict[str, Any], audit_df: pd.DataFrame, dd_df: pd.DataFrame)
         f"AlTS Dec 2026 non-metered heating (338.19 KZT/m² ex-VAT, Order No. 108-OD, alts.kz/tarify/), and an ASSUMED 9,000 KZT/mo fixed base (water/elec/OSI; Almaty median utilities {m['almaty_median_util_winter_kzt']:,.0f} KZT) "
         f"lifts Almaty median solo winter cost to {m['almaty_median_total_solo_winter_kzt']:,.0f} KZT/mo (move-in assuming 100% deposit: {m['almaty_median_movein_solo_kzt']:,.0f} KZT). "
         f"Solo eligibility falls to {tc_map['Bachelor Stipend (52.4k)']['Total Winter Cost (%)']:.1f}% (Bachelor), {tc_qyz['Total Winter Cost (%)']:.1f}% (QyzPU+Meal), and {tc_3rm['Total Winter Cost (%)']:.1f}% for 3 roommates at 120k KZT/pp ({tc_3rm['Drop (pp)']:+.1f} pp vs base rent). "
-        f"Sensitivity across Nov 2026 (248.69/m²+6.5k) to Jan 2027 (448.46/m²+13k) keeps 3-roommate eligibility in 23.8%–26.2%.\n"
+        f"Sensitivity across Nov 2026 (248.69/m²+6.5k) to Jan 2027 (448.46/m²+13k) keeps 3-roommate eligibility in {sens_3rm_min:.1f}%–{sens_3rm_max:.1f}%.\n"
         f"3. Leak-Free NLP & OSRM Ablation (Null Result Reported Honestly): After stripping all digits/currency tokens from nlp_text_clean (preventing price leakage from kn.kz), "
-        f"Research HGB achieves CV MAE {res_m['Train 5-Fold CV MAE (KZT)']/1000:.1f}k vs Tabular HGB {tab_hgb['Train 5-Fold CV MAE (KZT)']/1000:.1f}k and Test MAE {res_m['MAE (KZT)']/1000:.1f}k vs {tab_hgb['MAE (KZT)']/1000:.1f}k (MAPE {res_m['MAPE (%)']:.1f}%, R²={res_m['R2']:.3f}). "
+        f"Exploratory HGB achieves CV MAE {res_m['Train 5-Fold CV MAE (KZT)']/1000:.1f}k vs Tabular HGB {tab_hgb['Train 5-Fold CV MAE (KZT)']/1000:.1f}k and Test MAE {res_m['MAE (KZT)']/1000:.1f}k vs {tab_hgb['MAE (KZT)']/1000:.1f}k (MAPE {res_m['MAPE (%)']:.1f}%, R²={res_m['R2']:.3f}). "
         f"However, the gain is {sig_txt}: test bootstrap 95% CI is [{ci_tr[0]:+,.0f}, {ci_tr[1]:+,.0f}] KZT and every repeated 5x3 CV ablation variant also crosses zero—largely because etagi.com lacks text descriptions and worst errors are large luxury flats (>=100 m²). "
         f"Accordingly, Tabular 4. HistGradientBoosting ({tab_hgb['MAE (KZT)']:,.0f} KZT) remains our locked primary model.\n"
-        f"4. Spatial Autocorrelation & Quantiles: Global Moran's I on Almaty exact-GPS OLS residuals (k=8, 999 permutations) is I = {m['moran_i']:+.3f} (p < 0.001), confirming micro-neighborhood clustering (and cautioning that OLS standard errors are optimistic). "
-        f"Quantile Regression [Q25, Q75] achieves {m['quantile_iqr_coverage_pct']:.1f}% coverage (median width {m['quantile_med_width_kzt']:,.0f} KZT). SQLite table `listing_snapshots` ({m['panel_snapshot_days']} day, {m['panel_snapshot_rows']:,} rows) provides panel-tracking infrastructure (no Time-on-Market result yet)."
+        f"4. Within-Almaty Spatial Diagnostics & Conditional Quantiles: Within-Almaty 8-cluster Spatial GroupKFold CV MAE is {m['spatial_cv_tab_mae_kzt']/1000:.1f}k (Tabular) vs {m['spatial_cv_res_mae_kzt']/1000:.1f}k (Exploratory), compared to Almaty Random 5-Fold CV ({m['almaty_rand_cv_tab_mae_kzt']/1000:.1f}k vs {m['almaty_rand_cv_res_mae_kzt']/1000:.1f}k). "
+        f"Global Moran's I on Almaty exact-GPS OLS residuals (k=8, 999 permutations) is I = {m['moran_i']:+.3f} ({m['moran_p_str']}), confirming micro-neighborhood clustering (and cautioning that OLS standard errors are optimistic). "
+        f"Conditional Quantile [Q25, Q75] intervals achieve {m['quantile_iqr_coverage_pct']:.1f}% coverage (median width {m['quantile_med_width_kzt']:,.0f} KZT; slight under-coverage vs nominal 50% without conformal calibration). SQLite `listing_snapshots` ({m['panel_snapshot_days']} day, {m['panel_snapshot_rows']:,} rows) provides panel infrastructure (no Time-on-Market result yet)."
     )
     pdf.add_figure(
         FIG_DIR / "fig9_commute_and_total_cost.png",
@@ -515,7 +519,7 @@ def build_report(m: dict[str, Any], audit_df: pd.DataFrame, dd_df: pd.DataFrame)
 - **Pedagogical / Medical Stipend (`84,000 KZT`, Decree No. 116):** `{m['s_ped_solo_pct']:.1f}%` solo
 - **State Master Stipend (`117,098 KZT`, Decree No. 116):** `{m['s_master_solo_pct']:.1f}%` solo -> `{m['s_master_2rm_pct']:.1f}%` with 2 roommates
 - **QyzPU Grant + Meal Compensation (`~159,000 KZT`, Decrees No. 116 & 320):** `{m['s_qyzpu_solo_pct']:.1f}%` solo
-- **3 Roommates at `120,000 KZT/person`:** `{tc_3rm['Base Rent Only (%)']:.1f}%` base rent -> `{tc_3rm['Total Winter Cost (%)']:.1f}%` including AlTS Dec 2026 heating + assumed 9k base + verified `4,200 KZT` ONAY! pass (sensitivity: `23.8%–26.2%`)
+- **3 Roommates at `120,000 KZT/person`:** `{tc_3rm['Base Rent Only (%)']:.1f}%` base rent -> `{tc_3rm['Total Winter Cost (%)']:.1f}%` including AlTS Dec 2026 heating + assumed 9k base + verified `4,200 KZT` ONAY! pass (sensitivity: `{sens_3rm_min:.1f}%–{sens_3rm_max:.1f}%`)
 - **OSRM Road Commute (Exact-GPS Only):** `{m['osrm_routed_n']:,}/{m['osrm_exact_n']:,}` exact-GPS pins (`{m['osrm_api_pct']:.1f}%` of dataset); Almaty median circuity = `{m['almaty_median_circuity']:.2f}x`; median free-flow drive = `{m['almaty_median_drive_uni_min']:.1f} min`
 - **Primary Locked Model (`{best_mod['Model']}`):** `MAE = {best_mod['MAE (KZT)']:,.0f} KZT`, `R² = {best_mod['R2']:.3f}` (beats baseline `MAE = {base_mod['MAE (KZT)']:,.0f} KZT`). Exploratory NLP+OSRM variant (`MAE = {res_m['MAE (KZT)']:,.0f} KZT`, `R² = {res_m['R2']:.3f}`) is **not statistically distinguishable from Tabular HGB** (`95% CI [{ci_tr[0]:+,.0f}, {ci_tr[1]:+,.0f}] KZT`). Global Moran's `I = {m['moran_i']:+.3f} (p < 0.001)`.
 
@@ -770,10 +774,11 @@ def build_slides(m: dict[str, Any], audit_df: pd.DataFrame) -> None:
     )
 
     # Slide 11: Conclusions & Live Demo
+    dist_map = {r["district"]: r["median_rent"] for r in m["almaty_districts"]}
     slide_header(11, "Conclusions & Live Defence Playbook", "Actionable takeaways and interactive student housing recommender")
     boxes = [
         ("1. Ditch Solo Living on State Stipends (Decrees 116 & 320 + Total Cost)", f"Base solo eligibility in Almaty is {m['s_bachelor_solo_pct']:.1f}% (52.4k Bachelor) and {m['s_qyzpu_solo_pct']:.1f}% (~159k QyzPU+meal), dropping to {tc_map['Bachelor Stipend (52.4k)']['Total Winter Cost (%)']:.1f}% and {tc_qyz['Total Winter Cost (%)']:.1f}% once AlTS winter heating + assumed base + verified 4.2k ONAY! pass are included."),
-        ("2. Target Metro Line 1 (12 Stations Incl. Kalkaman) & Account for Circuity", f"Real roads average {m['almaty_median_circuity']:.2f}x straight-line distance. Choosing Auezovskiy (275k ₸) or Nauryzbayskiy (225k ₸, Kalkaman station opened Dec 1, 2026) cuts rent ~45–55% vs. Bostandykskiy (500k ₸)."),
+        ("2. Target Metro Line 1 (12 Stations Incl. Kalkaman) & Account for Circuity", f"Real roads average {m['almaty_median_circuity']:.2f}x straight-line distance. Choosing Auezovskiy ({dist_map.get('Ауэзовский', 0)/1000:.0f}k ₸) or Nauryzbayskiy ({dist_map.get('Наурызбайский', 0)/1000:.0f}k ₸, Kalkaman station opened Dec 1, 2026) cuts rent ~45–55% vs. Bostandykskiy ({dist_map.get('Бостандыкский', 0)/1000:.0f}k ₸)."),
         ("3. Spot Undervalued Flats via Locked ML + Quantile Intervals", f"Our locked CV-winner {best_mod['Model']} (MAE {best_mod['MAE (KZT)']:,.0f} ₸) + Quantile [Q25, Q75] bands & live recommend_for_student(..., include_winter_total=True) identify underpriced flats inside analysis.ipynb."),
     ]
     y_b = 29

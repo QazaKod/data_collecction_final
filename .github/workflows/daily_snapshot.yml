@@ -6,6 +6,9 @@ on:
     - cron: "0 4 * * *"
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   snapshot:
     runs-on: ubuntu-latest
@@ -24,14 +27,22 @@ jobs:
       - name: Collect polite daily rental listings
         run: python collection/collect_rentals.py
 
-      - name: Clean dataset and rebuild SQLite database
+      - name: Clean dataset (pass 1)
         run: python collection/clean_and_build_db.py
 
-      - name: Save dated longitudinal snapshot and compute panel metrics
+      - name: Save dated longitudinal snapshot CSV
         run: python collection/panel_tracker.py --save
 
-      - name: Upload snapshot artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: daily-rental-snapshot
-          path: data/snapshots/
+      - name: Rebuild SQLite so listing_snapshots includes today's snapshot
+        run: python collection/clean_and_build_db.py
+
+      - name: Print updated panel metrics
+        run: python collection/panel_tracker.py
+
+      - name: Commit daily snapshot CSV back to repository
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/snapshots/
+          git diff --staged --quiet || git commit -m "chore: append daily rental snapshot $(date -u +%Y-%m-%d)"
+          git push

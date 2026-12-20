@@ -33,9 +33,11 @@ recommend_for_student("SDU", budget_per_person_kzt=110_000, roommates=2, max_dis
 # Пример 3: 3 студента рядом с KBTU, бюджет 110 000 ₸ с человека, до 4 км
 recommend_for_student("KBTU", budget_per_person_kzt=110_000, roommates=3, max_dist_km=4.0)
 
-# Пример 4: 2 студентки QyzPU (стипендия 84 000 ₸ + питание ~75 000 ₸ = ~159 000 ₸), до 4 км
-recommend_for_student("QyzPU", budget_per_person_kzt=159_000, roommates=2, max_dist_km=4.0)
+# Пример 4: 2 студентки QyzPU (стипендия 84 000 ₸ + питание ~75 000 ₸ = ~159 000 ₸), полная зимняя стоимость (АлТС + ONAY!)
+recommend_for_student("QyzPU", budget_per_person_kzt=159_000, roommates=2, max_dist_km=5.0, include_winter_total=True)
 ```
+
+> *Примечание:* `include_winter_total=True` работает только для вузов Алматы (где верифицированы тарифы АлТС и ONAY! `4,200 ₸`); по умолчанию также отфильтрованы очевидные опечатки с `price_per_m2 < 1,500 ₸/м²`.
 
 Доступные коды вузов Алматы (12 кампусов): `SDU`, `KazNU`, `Satbayev`, `KBTU`, `KIMEP`, `Narxoz`, `KazNMU`, `AlmaU`, `IITU`, `KazNPU`, `UIB`, `QyzPU` (а также `NU`, `ENU`, `AITU`, `SKU`, `KarU` и др.).
 
@@ -46,7 +48,7 @@ recommend_for_student("QyzPU", budget_per_person_kzt=159_000, roommates=2, max_d
 ```bash
 python collection/run_all.py
 ```
-Или показать готовую БД `data/student_housing.sqlite` (7 таблиц: `raw_listings`, `clean_listings`, `universities`, `almaty_metro`, `student_budgets`, `cleaning_audit`, `data_dictionary`).
+Или показать готовую БД `data/student_housing.sqlite` (8 таблиц: `raw_listings`, `clean_listings`, `universities`, `almaty_metro`, `student_budgets`, `cleaning_audit`, `data_dictionary`, `listing_snapshots`).
 
 ---
 

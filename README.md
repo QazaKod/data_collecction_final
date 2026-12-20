@@ -11,25 +11,30 @@
 ```text
 Final_Project_C1_Student_Housing/
 ├── analysis.ipynb                   # Full executed notebook (Weeks 1–15, 0 errors, inline plots)
-├── report.pdf                       # Structured academic report (12 pages: 10 body + 2 appendix)
+├── report.pdf                       # Structured academic report (14 pages: 12 body + 2 appendix)
 ├── report.md                        # Markdown summary of key empirical metrics
-├── slides.pdf                       # 10-slide 16:9 widescreen defence presentation
+├── slides.pdf                       # 11-slide 16:9 widescreen defence presentation
 ├── requirements.txt                 # Python dependencies
+├── .github/workflows/
+│   └── daily_snapshot.yml           # Scheduled daily snapshot workflow for Time-on-Market panel
 ├── docs/
-│   ├── team_guide.md                # 10-min presentation split + Top 10 examiner Q&A
+│   ├── team_guide.md                # 10-min presentation split + Top 11 examiner Q&A
 │   └── demo_script.md               # 2-min live defence demo playbook (+ offline Plan B)
 ├── collection/
 │   ├── collect_universities_api.py  # Method 1: OSM Nominatim REST JSON API + verified WGS84 fallback
+│   ├── collect_osrm_commute.py      # Method 1b: OSRM free-flow driving routing API (exact-GPS only, 1.05s delay)
 │   ├── collect_rentals.py           # Method 2: Polite web scraper (nedvizhka.kz, etagi.com, kn.kz) + --demo flag
-│   ├── clean_and_build_db.py        # ETL, KZ Law No. 94-V PII anonymization, NumPy Haversine, SQLite builder
+│   ├── clean_and_build_db.py        # ETL, KZ Law No. 94-V PII removal, NumPy Haversine, OSRM merge, SQLite builder
+│   ├── panel_tracker.py             # Longitudinal snapshot saver & Time-on-Market calculator
 │   ├── build_notebook.py            # Reproducible notebook generator & headless nbclient executor
-│   ├── generate_docs.py             # Dynamic report.pdf & slides.pdf generator
+│   ├── generate_docs.py             # Dynamic report.pdf & slides.pdf generator (JSON-driven)
 │   └── run_all.py                   # End-to-end pipeline orchestrator & verification suite
 ├── data/
-│   ├── raw/                         # Raw scraped CSVs, OSM JSON responses, robots_audit.json, 2026 stipends
-│   ├── clean/                       # listings_clean.csv (1,168 rows, 0% synthetic), data_dictionary.csv, audit log
-│   └── student_housing.sqlite       # Method 3: SQLite relational database (7 tables)
-└── figures/                         # 8 high-DPI charts (fig1..fig8)
+│   ├── raw/                         # Raw scraped CSVs, OSM JSON responses, OSRM cache, robots_audit.json, 2026 stipends
+│   ├── snapshots/                   # Daily longitudinal snapshots (snapshot_YYYY-MM-DD.csv)
+│   ├── clean/                       # listings_clean.csv (1,168 rows, 58 cols, 0% synthetic), data_dictionary.csv, audit log
+│   └── student_housing.sqlite       # Method 3: SQLite relational database (8 tables incl. listing_snapshots)
+└── figures/                         # 10 high-DPI charts (fig1..fig10)
 ```
 
 ---
@@ -49,7 +54,11 @@ Final_Project_C1_Student_Housing/
   - Baseline (`City + Rooms` Median): `MAE = 117,115 KZT`, `RMSE = 214,721 KZT`, `MAPE = 34.7%`, `R² = 0.473`
   - Statsmodels OLS: `MAE = 97,959 KZT`, `RMSE = 157,309 KZT`, `MAPE = 32.8%`, `R² = 0.717`
   - Ridge Regression: `MAE = 97,065 KZT`, `RMSE = 153,661 KZT`, `MAPE = 32.5%`, `R² = 0.730`
-  - HistGradientBoosting (`log1p` target, CV winner): **`MAE = 86,324 KZT`**, `RMSE = 169,543 KZT`, **`MAPE = 26.0%`**, `R² = 0.671`.
+  - HistGradientBoosting (`log1p` target, locked CV winner): **`MAE = 86,324 KZT`**, `RMSE = 169,543 KZT`, **`MAPE = 26.0%`**, `R² = 0.671`.
+- **Exploratory Research Extensions (`Section 7B` / `Section 5.3`):**
+  - **OSRM Road Commute (Exact-GPS Only):** `981 / 981` exact-GPS listings (`84.0%` of dataset; district-centroid rows left `NaN`); Almaty median street circuity = **`1.47×`** straight-line distance.
+  - **Total Cost of Living (Verified Primary Sources + Sensitivity):** Almaty student **ONAY! = `4,200 KZT/month`** (verified directly at `onay.kz/#/cards`; `NaN` outside Almaty) + **AlTS Dec 2026** non-metered heating `338.19 KZT/m²` ex-VAT (Order No. 108-ОД, `alts.kz/tarify/`) + **assumed** `9,000 KZT` fixed base (water/elec/OSI), sensitivity-tested across Nov 2026–Jan 2027 (`3`-roommate eligibility at `120k/pp` drops from `35.4%` → `23.8%–26.2%`, base `24.9%`).
+  - **Leak-Free NLP+OSRM Ablation & Spatial Diagnostics:** All digits/currency stripped from `nlp_text_clean` (`0` digit leaks); repeated 5×3 CV ablation & test bootstrap CI (`[-2,123; +7,229] KZT`) show the NLP+OSRM gain is **not statistically distinguishable from zero** (primary model stays Tabular HGB). Global Moran's `I = +0.308 (p < 0.001)` confirms micro-neighborhood residual clustering in Almaty, paired with within-Almaty 8-cluster Spatial GroupKFold CV and conditional Quantile `[Q25, Q75]` intervals.
 
 ---
 

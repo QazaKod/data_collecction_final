@@ -905,10 +905,13 @@
       "Folds Better": "9/15"
     }
   ],
-  "spatial_cv_tab_mae_kzt": 106193.0,
-  "spatial_cv_res_mae_kzt": 102074.0,
+  "almaty_rand_cv_tab_mae_kzt": 134979.0,
+  "almaty_rand_cv_res_mae_kzt": 127923.0,
+  "spatial_cv_tab_mae_kzt": 142146.0,
+  "spatial_cv_res_mae_kzt": 142006.0,
   "moran_i": 0.308,
   "moran_p": 0.001,
+  "moran_p_str": "p < 0.001",
   "quantile_q50_mae_kzt": 87787.0,
   "quantile_q25_pinball_kzt": 30581.0,
   "quantile_iqr_coverage_pct": 40.6,

@@ -1196,16 +1196,35 @@ ablation_df = pd.DataFrame(ablation_rows)
 print("\\nLeak-Free Ablation (Repeated 5x3 Train CV; all digits/currency stripped from nlp_text_clean):")
 display(ablation_df)
 
-# Spatial Cross-Validation: 5-Fold GroupKFold over 10 spatial K-Means clusters of (lat, lon)
-km_spatial = KMeans(n_clusters=10, random_state=42, n_init=10)
-spatial_clusters = km_spatial.fit_predict(res_df.loc[idx_train, ["lat", "lon"]])
-gkf = GroupKFold(n_splits=5)
+# Within-Almaty Spatial Cross-Validation: 5-Fold GroupKFold over 8 spatial K-Means clusters STRICTLY inside Almaty train rows
+# (Comparing apples-to-apples against Random 5-Fold CV on the exact same Almaty train subset!)
+alm_tr_mask = res_df.loc[idx_train, "is_almaty"].to_numpy(bool)
+X_alm_tab_tr = X_train.loc[alm_tr_mask].reset_index(drop=True)
+X_alm_res_tr = X_res_train.loc[alm_tr_mask].reset_index(drop=True)
+y_alm_tr = y_train[alm_tr_mask]
+alm_coords_tr = res_df.loc[idx_train].loc[alm_tr_mask, ["lat", "lon"]]
+
+km_alm = KMeans(n_clusters=8, random_state=42, n_init=10)
+alm_spatial_clusters = km_alm.fit_predict(alm_coords_tr)
+gkf_alm = GroupKFold(n_splits=5)
+kf_alm = KFold(n_splits=5, shuffle=True, random_state=42)
+
+alm_rand_tab, alm_rand_res = [], []
+for ti, vi in kf_alm.split(X_alm_res_tr):
+    mt = make_hgb().fit(X_alm_tab_tr.iloc[ti], np.log1p(y_alm_tr[ti]))
+    alm_rand_tab.append(mean_absolute_error(y_alm_tr[vi], np.expm1(mt.predict(X_alm_tab_tr.iloc[vi]))))
+    mr = make_research_hgb().fit(X_alm_res_tr.iloc[ti], np.log1p(y_alm_tr[ti]))
+    alm_rand_res.append(mean_absolute_error(y_alm_tr[vi], np.expm1(mr.predict(X_alm_res_tr.iloc[vi]))))
+
 spatial_cv_tab, spatial_cv_res = [], []
-for ti, vi in gkf.split(X_res_train, y_train, groups=spatial_clusters):
-    m_t = make_hgb().fit(X_train.iloc[ti], np.log1p(y_train[ti]))
-    spatial_cv_tab.append(mean_absolute_error(y_train[vi], np.expm1(m_t.predict(X_train.iloc[vi]))))
-    m_r = make_research_hgb().fit(X_res_train.iloc[ti], np.log1p(y_train[ti]))
-    spatial_cv_res.append(mean_absolute_error(y_train[vi], np.expm1(m_r.predict(X_res_train.iloc[vi]))))
+for ti, vi in gkf_alm.split(X_alm_res_tr, y_alm_tr, groups=alm_spatial_clusters):
+    mt = make_hgb().fit(X_alm_tab_tr.iloc[ti], np.log1p(y_alm_tr[ti]))
+    spatial_cv_tab.append(mean_absolute_error(y_alm_tr[vi], np.expm1(mt.predict(X_alm_tab_tr.iloc[vi]))))
+    mr = make_research_hgb().fit(X_alm_res_tr.iloc[ti], np.log1p(y_alm_tr[ti]))
+    spatial_cv_res.append(mean_absolute_error(y_alm_tr[vi], np.expm1(mr.predict(X_alm_res_tr.iloc[vi]))))
+
+alm_rand_tab_mae = float(np.mean(alm_rand_tab))
+alm_rand_res_mae = float(np.mean(alm_rand_res))
 spatial_cv_tab_mae = float(np.mean(spatial_cv_tab))
 spatial_cv_res_mae = float(np.mean(spatial_cv_res))
 
@@ -1253,17 +1272,19 @@ q25_pinball = float(mean_pinball_loss(y_test, q25_pred, alpha=0.25))
 q50_mae = float(mean_absolute_error(y_test, q50_pred))
 med_interval_width = float(np.median(q75_pred - q25_pred))
 
-print("=== REAL RESEARCH MODELING & SPATIAL ECONOMETRICS SUMMARY ===")
-print(f"4. Tabular HGB         : Train 5-Fold CV MAE = {cv_summary_df.loc[cv_summary_df['Model'].str.startswith('4.'), 'Train 5-Fold CV MAE (KZT)'].iloc[0]:,.0f} KZT | Test MAE = {results_df.loc[results_df['Model'].str.startswith('4.'), 'MAE (KZT)'].iloc[0]:,.0f} KZT | Spatial CV MAE = {spatial_cv_tab_mae:,.0f} KZT")
-print(f"5. Research HGB (+NLP) : Train 5-Fold CV MAE = {res_hgb_cv_mae:,.0f} KZT | Test MAE = {res_hgb_metrics['MAE (KZT)']:,.0f} KZT (R²={res_hgb_metrics['R2']:.3f}) | Spatial CV MAE = {spatial_cv_res_mae:,.0f} KZT")
-print(f"   Bootstrap MAE(Tabular - Research HGB): {np.mean(ae_hgb - ae_res_hgb):+,.0f} KZT | 95% CI: [{ci_tab_res[0]:+,.0f}, {ci_tab_res[1]:+,.0f}]")
-print(f"Global Moran's I on Almaty Exact-GPS OLS Residuals (k=8, n={n_m}): I = {moran_i:+.3f} (permutation p = {moran_p:.4f})")
-print(f"Quantile Regression (Q25/Q50/Q75): Test Q50 MAE = {q50_mae:,.0f} KZT | Q25 Pinball Loss = {q25_pinball:,.0f} KZT | Empirical [Q25, Q75] Coverage = {iqr_coverage_pct:.1f}% (nominal 50%) | Median Interval Width = {med_interval_width:,.0f} KZT")
+moran_p_str = "p < 0.001" if moran_p <= 0.001 else f"p = {moran_p:.3f}"
+print("=== EXPLORATORY RESEARCH MODELING & SPATIAL DIAGNOSTICS SUMMARY ===")
+print(f"4. Tabular HGB (Primary)       : Full Train CV = {cv_summary_df.loc[cv_summary_df['Model'].str.startswith('4.'), 'Train 5-Fold CV MAE (KZT)'].iloc[0]:,.0f} | Test MAE = {results_df.loc[results_df['Model'].str.startswith('4.'), 'MAE (KZT)'].iloc[0]:,.0f}")
+print(f"5. Exploratory HGB (+NLP/OSRM) : Full Train CV = {res_hgb_cv_mae:,.0f} | Test MAE = {res_hgb_metrics['MAE (KZT)']:,.0f} (R²={res_hgb_metrics['R2']:.3f})")
+print(f"   Bootstrap MAE(Tabular - Exploratory): {np.mean(ae_hgb - ae_res_hgb):+,.0f} KZT | 95% CI: [{ci_tab_res[0]:+,.0f}, {ci_tab_res[1]:+,.0f}] (sig={res_gain_sig})")
+print(f"Within-Almaty CV (n={len(y_alm_tr)} train rows): Random 5-Fold Tab={alm_rand_tab_mae:,.0f} / Expl={alm_rand_res_mae:,.0f} | Spatial 8-Cluster GroupKFold Tab={spatial_cv_tab_mae:,.0f} / Expl={spatial_cv_res_mae:,.0f}")
+print(f"Global Moran's I on Almaty Exact-GPS OLS Residuals (k=8, n={n_m}): I = {moran_i:+.3f} ({moran_p_str}; note: OLS SEs are optimistic under positive spatial autocorrelation)")
+print(f"Quantile Regression (Conditional Q25/Q50/Q75): Test Q50 MAE = {q50_mae:,.0f} KZT | Q25 Pinball = {q25_pinball:,.0f} KZT | [Q25, Q75] Coverage = {iqr_coverage_pct:.1f}% (nominal 50%; slight under-coverage without CQR) | Median Width = {med_interval_width:,.0f} KZT")
 
-# Chart 10: Quantile Prediction Intervals (Q25-Q75) + Random vs Spatial CV Comparison
+# Chart 10: Conditional Quantile Intervals (Q25-Q75) + Within-Almaty Random vs Spatial CV Comparison
 fig, axes = plt.subplots(1, 2, figsize=(13.5, 4.8))
 
-# Left: Sorted Held-Out Test Flats with Q25-Q75 Prediction Band (first 80 budget/mid student flats <= 600k)
+# Left: Sorted Held-Out Test Flats with Conditional [Q25, Q75] Prediction Band
 order_q = np.argsort(q50_pred)
 mask_q = y_test[order_q] <= 750_000
 ord_sub = order_q[mask_q]
@@ -1273,26 +1294,26 @@ axes[0].plot(xs, q50_pred[ord_sub]/1000.0, color="#1f77b4", lw=1.6, label="Predi
 axes[0].scatter(xs, y_test[ord_sub]/1000.0, color="#d62728", s=12, alpha=0.65, label="Actual Held-Out Rent")
 axes[0].set_xlabel("Held-Out Test Apartments (sorted by predicted median rent)")
 axes[0].set_ylabel("Monthly Rent (thousand KZT)")
-axes[0].set_title("Quantile Regression: Budget Q25–Q75 Prediction Intervals")
+axes[0].set_title("Quantile Regression: Conditional [Q25, Q75] Rent Intervals")
 axes[0].legend(loc="upper left", fontsize=8.2)
 
-# Right: Random 5-Fold CV vs Spatial GroupKFold CV MAE
-cats = ["Tabular HGB\\n(Baseline Features)", "Research HGB\\n(+NLP Renovation & OSRM)"]
-rand_vals = [float(cv_summary_df.loc[cv_summary_df["Model"].str.startswith("4."), "Train 5-Fold CV MAE (KZT)"].iloc[0]) / 1000.0, res_hgb_cv_mae / 1000.0]
+# Right: Within-Almaty Random 5-Fold CV vs Within-Almaty Spatial GroupKFold CV (8 clusters)
+cats = ["Tabular HGB\\n(Primary)", "Exploratory HGB\\n(+NLP & OSRM)"]
+rand_vals = [alm_rand_tab_mae / 1000.0, alm_rand_res_mae / 1000.0]
 spat_vals = [spatial_cv_tab_mae / 1000.0, spatial_cv_res_mae / 1000.0]
 x_b = np.arange(len(cats))
 w_b = 0.34
-axes[1].bar(x_b - w_b/2, rand_vals, width=w_b, color="#2a7b88", label="Random 5-Fold Train CV")
-axes[1].bar(x_b + w_b/2, spat_vals, width=w_b, color="#e07a5f", label="Spatial GroupKFold CV (10 clusters)")
+axes[1].bar(x_b - w_b/2, rand_vals, width=w_b, color="#2a7b88", label="Almaty Random 5-Fold CV")
+axes[1].bar(x_b + w_b/2, spat_vals, width=w_b, color="#e07a5f", label="Almaty Spatial GroupKFold (8 clusters)")
 axes[1].set_xticks(x_b)
 axes[1].set_xticklabels(cats, fontsize=9.0)
-axes[1].set_ylabel("Cross-Validation MAE (thousand KZT)")
-axes[1].set_title(f"Spatial Generalization & Moran's I = {moran_i:+.3f} (p={moran_p:.3f})")
-axes[1].legend(loc="upper right", fontsize=8.2)
+axes[1].set_ylabel("Almaty Cross-Validation MAE (thousand KZT)")
+axes[1].set_title(f"Within-Almaty Spatial CV & Moran's I = {moran_i:+.3f} ({moran_p_str})")
+axes[1].legend(loc="upper right", fontsize=8.0)
 for i in range(len(cats)):
     axes[1].text(x_b[i] - w_b/2, rand_vals[i] + 2.0, f"{rand_vals[i]:.1f}k", ha="center", fontsize=8.5)
     axes[1].text(x_b[i] + w_b/2, spat_vals[i] + 2.0, f"{spat_vals[i]:.1f}k", ha="center", fontsize=8.5)
-axes[1].set_ylim(0, max(spat_vals) * 1.22)
+axes[1].set_ylim(0, max(max(rand_vals), max(spat_vals)) * 1.24)
 
 plt.tight_layout()
 plt.savefig(FIG_DIR / "fig10_research_spatial_quantile.png", dpi=160, bbox_inches="tight")
@@ -1303,14 +1324,27 @@ n_snap_days = int(snapshots_df["snapshot_date"].nunique()) if len(snapshots_df) 
 print(f"\\nLongitudinal Panel Status (SQLite `listing_snapshots`): {n_snap_days} snapshot day(s), {len(snapshots_df):,} rows.")
 print("Automated daily collection configured in .github/workflows/daily_snapshot.yml + collection/panel_tracker.py (Time-on-Market activates automatically once >=2 daily snapshots are collected).")
 
-# Upgraded Interactive Live Defence Demo Helper (includes OSRM drive min, Total Winter Cost & Renovation Tier)
-def recommend_for_student(university_short: str = "KazNU", budget_per_person_kzt: int = 120_000, roommates: int = 2, max_dist_km: float = 6.0, include_winter_total: bool = False) -> pd.DataFrame:
+# Upgraded Interactive Live Defence Demo Helper (guards regional Total Cost & filters obvious price/m2 typos)
+def recommend_for_student(
+    university_short: str = "KazNU",
+    budget_per_person_kzt: int = 120_000,
+    roommates: int = 2,
+    max_dist_km: float = 6.0,
+    include_winter_total: bool = False,
+    min_price_per_m2: float = 1_500.0,
+) -> pd.DataFrame:
     \"\"\"Return top affordable apartments near a chosen university for live defence demo.\"\"\"
     u_row = unis_df[unis_df["short_name"] == university_short]
     if u_row.empty:
         raise ValueError(f"Unknown university short_name: {university_short}")
+    u_city = str(u_row.iloc[0]["city"])
+    if include_winter_total and "Алматы" not in u_city:
+        raise ValueError(
+            f"Total winter cost (AlTS + ONAY!) is verified for Almaty campuses only (requested {university_short} in {u_city}). "
+            "Set include_winter_total=False for regional cities."
+        )
     ulat, ulon = float(u_row.iloc[0]["lat"]), float(u_row.iloc[0]["lon"])
-    cand = df.copy()
+    cand = df[df["price_per_m2"] >= min_price_per_m2].copy()
     cand["dist_to_target_km"] = haversine_km_matrix(
         cand["lat"].to_numpy(), cand["lon"].to_numpy(), np.array([ulat]), np.array([ulon])
     )[:, 0].round(2)
@@ -1408,10 +1442,13 @@ summary_payload = {
     "boot_tab_vs_res_hgb_ci": [round(ci_tab_res[0], 0), round(ci_tab_res[1], 0)],
     "res_gain_significant": bool(res_gain_sig),
     "ablation_table": ablation_df.to_dict(orient="records"),
+    "almaty_rand_cv_tab_mae_kzt": round(float(alm_rand_tab_mae), 0),
+    "almaty_rand_cv_res_mae_kzt": round(float(alm_rand_res_mae), 0),
     "spatial_cv_tab_mae_kzt": round(float(spatial_cv_tab_mae), 0),
     "spatial_cv_res_mae_kzt": round(float(spatial_cv_res_mae), 0),
     "moran_i": round(float(moran_i), 3),
     "moran_p": round(float(moran_p), 4),
+    "moran_p_str": str(moran_p_str),
     "quantile_q50_mae_kzt": round(float(q50_mae), 0),
     "quantile_q25_pinball_kzt": round(float(q25_pinball), 0),
     "quantile_iqr_coverage_pct": round(float(iqr_coverage_pct), 1),
