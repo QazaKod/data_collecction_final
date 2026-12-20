@@ -7,6 +7,7 @@ district,string,-,Derived / Scraping,Standardized administrative district (8 off
 is_almaty,bool,-,Derived,True if listing is in Almaty agglomeration
 title,string,-,Web scraping,Listing headline text
 address_clean,string,-,Cleaning (PII scrubbed),Street/microdistrict address with door numbers and phones redacted
+nlp_text_clean,string,-,Cleaning (PII scrubbed),"Lowercase PII-free concatenated title, params, and complex text for TF-IDF/NLP"
 price_kzt,float64,KZT/month,Web scraping,Monthly apartment asking rent in Kazakhstani tenge
 rooms,int64,rooms,Regex / Scraping,Number of habitable rooms (1 to 6)
 area_m2,float64,m²,Web scraping,Total floor area in square meters
@@ -14,18 +15,39 @@ price_per_m2,float64,KZT/m²/month,Derived,Monthly rent divided by total floor a
 floor,float64,floor,Regex / Scraping,Apartment floor level
 total_floors,float64,floors,Regex / Scraping,Total stories in building
 year_built,float64,year,Regex / Scraping,Building construction year
+ceiling_height_m,float64,meters,Regex / Scraping,Ceiling height parsed from listing parameters (where stated)
 lat,float64,degrees WGS84,Scraping / Geocode,Latitude (exact GPS or district centroid fallback)
 lon,float64,degrees WGS84,Scraping / Geocode,Longitude (exact GPS or district centroid fallback)
 coord_precision,string,-,Derived,'exact_gps' or 'district_centroid'
 nearest_uni_short,string,-,NumPy + OSM API,Abbreviation of geographically nearest university campus
 nearest_uni_name,string,-,NumPy + OSM API,Full name of nearest university campus
 dist_nearest_uni_km,float64,km,NumPy Haversine,Great-circle distance to nearest university campus
-nearest_metro,string,-,NumPy + OSM API,Nearest Almaty Metro station (Almaty listings only)
+osrm_road_uni_km,float64,km,OSRM Routing API,Real road network driving distance to nearest university campus
+osrm_drive_uni_min,float64,minutes,OSRM Routing API,Real road network driving commute time to nearest university campus
+road_circuity_ratio,float64,ratio,Derived (OSRM/Haversine),Road distance divided by straight-line distance (street-grid detours)
+commute_source,string,-,OSRM Routing API,'osrm_api' (live OSRM routing) or 'haversine_fallback'
+nearest_metro,string,-,NumPy + OSM API,Nearest Almaty Metro station (12 stations incl. Kalkaman)
 dist_metro_km,float64,km,NumPy Haversine,Great-circle distance to nearest Almaty Metro station
+osrm_road_metro_km,float64,km,OSRM Routing API,Real road distance to nearest Almaty Metro station
+osrm_drive_metro_min,float64,minutes,OSRM Routing API,Real driving time to nearest Almaty Metro station
+est_walk_metro_min,float64,minutes,Derived (OSRM road),Estimated walking time to nearest Almaty Metro station at 4.8 km/h
 cost_per_room_kzt,float64,KZT/month,Derived,Monthly rent divided by room count
 cost_2_roommates_kzt,float64,KZT/month,Derived,Monthly rent split equally between 2 roommates
 cost_3_roommates_kzt,float64,KZT/month,Derived,Monthly rent split between 3 roommates (for >=2-room flats)
+est_utilities_winter_kzt,float64,KZT/month,Official Alseko/AlTS,"Estimated winter utilities (315 KZT/m2 heating + 9,000 KZT base; 0 if included)"
+est_utilities_summer_kzt,float64,KZT/month,Official Alseko/AlTS,"Estimated non-heating utilities (80 KZT/m2 + 9,000 KZT base; 0 if included)"
+student_transit_pass_kzt,float64,KZT/month,Official ONAY! Akimat,"Official student monthly transit pass (4,200 KZT Almaty; 3,500 KZT regional)"
+total_monthly_solo_winter_kzt,float64,KZT/month,Derived (Total Cost),Solo monthly housing + winter utilities + student ONAY! transit pass
+total_monthly_2rm_winter_kzt,float64,KZT/month,Derived (Total Cost),Per-student monthly total cost with 2 roommates (winter utilities + ONAY!)
+total_monthly_3rm_winter_kzt,float64,KZT/month,Derived (Total Cost),"Per-student monthly total cost with 3 roommates (>=2R, winter utilities + ONAY!)"
+est_movein_cost_solo_kzt,float64,KZT,Derived (Move-in),Estimated first-month move-in outlay (1st month + 100% deposit + utilities)
 affordability_tier,string,-,Derived,Flat monthly rent tier (Budget / Moderate / Mid-Market / Premium)
+renovation_tier,string,-,NLP / Regex,Parsed renovation quality (luxury_euro / good / average_old / unknown)
+is_residential_complex,bool,-,NLP / Scraping,True if apartment is in a named residential complex (ЖК)
+has_parking_or_security,bool,-,NLP / Regex,"True if parking, security, concierge, or gated courtyard mentioned"
+is_studio,bool,-,NLP / Scraping,True if studio apartment
+deposit_required_flag,bool,-,NLP / Scraping,True if security deposit is explicitly required
+utilities_included_flag,bool,-,NLP / Scraping,True if utilities are included in monthly rent
 is_furnished,bool,-,Regex / Scraping,True if apartment is advertised as furnished
 has_internet,bool,-,Regex / Scraping,True if internet/Wi-Fi is mentioned
 has_ac,bool,-,Regex / Scraping,True if air conditioning is mentioned

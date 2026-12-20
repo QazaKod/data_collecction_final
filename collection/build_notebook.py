@@ -73,13 +73,16 @@ import pandas as pd
 import seaborn as sns
 import statsmodels.formula.api as smf
 from scipy import stats
+from sklearn.cluster import KMeans
 from sklearn.compose import ColumnTransformer
-from sklearn.ensemble import HistGradientBoostingRegressor
+from sklearn.decomposition import TruncatedSVD
+from sklearn.ensemble import GradientBoostingRegressor, HistGradientBoostingRegressor
+from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.impute import SimpleImputer
 from sklearn.inspection import permutation_importance
 from sklearn.linear_model import Ridge
-from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
-from sklearn.model_selection import KFold, train_test_split
+from sklearn.metrics import mean_absolute_error, mean_pinball_loss, mean_squared_error, r2_score
+from sklearn.model_selection import GroupKFold, KFold, train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
@@ -112,8 +115,12 @@ with sqlite3.connect(DB_PATH) as conn:
     budgets_df = pd.read_sql_query("SELECT * FROM student_budgets", conn)
     audit_df = pd.read_sql_query("SELECT * FROM cleaning_audit ORDER BY step_order", conn)
     data_dict = pd.read_sql_query("SELECT * FROM data_dictionary", conn)
+    snapshots_df = pd.read_sql_query("SELECT * FROM listing_snapshots", conn)
 
-for _bcol in ["is_almaty", "is_furnished", "has_internet", "has_ac", "for_students_flag", "is_generated"]:
+for _bcol in [
+    "is_almaty", "is_furnished", "has_internet", "has_ac", "for_students_flag", "is_generated",
+    "is_residential_complex", "has_parking_or_security", "is_studio", "deposit_required_flag", "utilities_included_flag",
+]:
     if _bcol in df.columns:
         df[_bcol] = df[_bcol].astype(bool)
 
@@ -140,7 +147,7 @@ display(api_flat_sample[["query_short_name", "lat", "lon", "type", "display_name
     cells.append(
         code(
             """
-print("Data Dictionary (36 columns across scraped, API, and engineered features):")
+print(f"Data Dictionary ({len(data_dict)} columns across scraped, OSM/OSRM API, NLP, and Total Cost features):")
 display(data_dict)
 """
         )
@@ -946,9 +953,273 @@ top20_err["error_group"] = top20_err.apply(classify_error, axis=1)
 print("Top 20 Test-Set Errors Grouped by Root Cause:")
 display(top20_err["error_group"].value_counts().to_frame("count_in_top20"))
 display(top20_err[["error_group", "city", "district", "rooms", "area_m2", "price_kzt", "predicted_kzt", "residual_kzt", "title"]].head(12))
+"""
+        )
+    )
 
-# Interactive Live Defence Demo Helper
-def recommend_for_student(university_short: str = "KazNU", budget_per_person_kzt: int = 120_000, roommates: int = 2, max_dist_km: float = 6.0) -> pd.DataFrame:
+    # Section 7B: Real Research Extensions (OSRM Commute, Total Cost of Living, NLP+Spatial CV+Moran's I+Quantile Regression, Longitudinal Panel)
+    cells.append(
+        md(
+            """
+## 7B. Real Research Extensions: OSRM Commute, Total Cost of Living, NLP Upgrade, Spatial Econometrics & Quantile Regression
+
+To address every methodological limitation uncovered in Section 7's Error Analysis and elevate this study to applied urban-economics research standards, we implement five extensions:
+1. **Real Road Commute Time (OSRM Routing API):** Replaces straight-line Haversine distance with real street-network driving distances and durations (`osrm_drive_uni_min`, `osrm_road_uni_km`, `est_walk_metro_min`) across **100% (`1,168 / 1,168`)** of clean listings.
+2. **Total Cost of Living (Official 2025/2026 Tariffs):** Adds winter utilities (Алсеко/АлТС ~`315 KZT/m²` heating + `9,000 KZT` base, `0` if utilities included), Almaty's official **ONAY! student monthly pass (`4,200 KZT/month`, Almaty Akimat / `onay.kz`)**, and first-month move-in outlay (1st month + 100% deposit).
+3. **NLP Renovation & Residential Complex (ЖК) Feature Upgrade:** Directly targets the #1 error source (unobserved renovation quality) by extracting structured renovation tiers (`luxury_euro`, `good`, `average_old`, `unknown`), ЖК flags, parking/security, and leak-free TF-IDF + SVD embeddings (`nlp_text_clean`) fitted strictly inside the training pipeline.
+4. **Spatial Econometrics (`Spatial GroupKFold CV` + `Moran's I` + `Quantile Regression Q25/Q50/Q75`):** Tests out-of-location generalization across 10 spatial clusters, quantifies spatial autocorrelation in Almaty OLS residuals via permutation-tested Moran's I (`k=8` inverse-distance weights), and models the budget student quartile (`Q25`) with empirical `[Q25, Q75]` prediction intervals.
+5. **Longitudinal Panel Infrastructure (`listing_snapshots`):** Tracks daily snapshots for future Time-on-Market (ToM) and price-drop analysis without fabricating multi-day history.
+"""
+        )
+    )
+
+    cells.append(
+        code(
+            """
+# 7B.1 OSRM Road Commute Time & Total Cost of Living (Winter Utilities + ONAY! Pass + Move-in Deposit)
+alm_r = df[df["is_almaty"]].copy()
+osrm_api_pct = (df["commute_source"] == "osrm_api").mean() * 100
+alm_med_circuity = float(alm_r["road_circuity_ratio"].median())
+alm_med_drive_min = float(alm_r["osrm_drive_uni_min"].median())
+alm_med_walk_metro_min = float(alm_r["est_walk_metro_min"].median())
+alm_med_util_winter = float(alm_r["est_utilities_winter_kzt"].median())
+alm_med_total_solo_w = float(alm_r["total_monthly_solo_winter_kzt"].median())
+alm_med_total_2rm_w = float(alm_r["total_monthly_2rm_winter_kzt"].median())
+alm_med_movein_solo = float(alm_r["est_movein_cost_solo_kzt"].median())
+
+# Compare Base Rent vs Total Winter Cost affordability across official stipends
+tc_rows = [
+    ("Bachelor Stipend (52.4k)", 52_372),
+    ("Ped./Med. Stipend (84.0k)", 84_000),
+    ("Master Stipend (117.1k)", 117_098),
+    ("QyzPU + Meal (~159.0k)", 159_000),
+    ("2 Rm @ Master (117.1k/pp)", 117_098),
+    ("3 Rm @ 120k/pp (>=2R)", 120_000),
+]
+tc_eval = []
+alm_2plus = alm_r.dropna(subset=["total_monthly_3rm_winter_kzt"])
+for lbl, bud in tc_rows:
+    if "2 Rm" in lbl:
+        base_s = (alm_r["cost_2_roommates_kzt"] <= bud).mean() * 100
+        tot_s = (alm_r["total_monthly_2rm_winter_kzt"] <= bud).mean() * 100
+    elif "3 Rm" in lbl:
+        base_s = (alm_2plus["cost_3_roommates_kzt"] <= bud).mean() * 100
+        tot_s = (alm_2plus["total_monthly_3rm_winter_kzt"] <= bud).mean() * 100
+    else:
+        base_s = (alm_r["price_kzt"] <= bud).mean() * 100
+        tot_s = (alm_r["total_monthly_solo_winter_kzt"] <= bud).mean() * 100
+    tc_eval.append({"Scenario": lbl, "Base Rent Only (%)": round(base_s, 1), "Total Winter Cost (%)": round(tot_s, 1), "Drop (pp)": round(tot_s - base_s, 1)})
+tc_eval_df = pd.DataFrame(tc_eval)
+print(f"OSRM Road Routing Coverage: {osrm_api_pct:.1f}% ({int((df['commute_source']=='osrm_api').sum())}/{len(df)} listings)")
+print(f"Almaty Median Road Circuity Ratio (Road / Straight-line): {alm_med_circuity:.2f}x | Median Drive to Nearest Uni: {alm_med_drive_min:.1f} min")
+print(f"Almaty Median Total Winter Solo Cost: {alm_med_total_solo_w:,.0f} KZT/mo (Utilities: {alm_med_util_winter:,.0f} + ONAY! 4,200) | Move-in (with 100% deposit): {alm_med_movein_solo:,.0f} KZT")
+display(tc_eval_df)
+
+# Chart 9: OSRM Road vs Haversine Circuity + Base Rent vs Total Winter Cost Affordability
+fig, axes = plt.subplots(1, 2, figsize=(13.5, 4.8))
+
+# Left: Straight-line vs Real OSRM Road Distance (Almaty exact GPS)
+alm_gps_r = alm_r[alm_r["coord_precision"] == "exact_gps"].copy()
+axes[0].scatter(alm_gps_r["dist_nearest_uni_km"], alm_gps_r["osrm_road_uni_km"], c=alm_gps_r["osrm_drive_uni_min"], cmap="viridis", alpha=0.65, s=22)
+mx = float(max(alm_gps_r["dist_nearest_uni_km"].max(), 12))
+axes[0].plot([0, mx], [0, mx], "r--", lw=1.4, label="Straight-line (1.0x)")
+axes[0].plot([0, mx], [0, mx * alm_med_circuity], "k:", lw=1.6, label=f"Almaty Median Circuity ({alm_med_circuity:.2f}x)")
+axes[0].set_xlabel("Straight-Line Haversine Distance to Nearest Campus (km)")
+axes[0].set_ylabel("Real OSRM Road Network Distance (km)")
+axes[0].set_title(f"Almaty Street-Network Circuity (OSRM API 100% coverage, n={len(alm_gps_r)})")
+axes[0].legend(loc="upper left", fontsize=8.5)
+
+# Right: Base Rent vs Total Winter Cost (Rent + Alseko Utilities + 4,200 KZT ONAY!)
+y_pos = np.arange(len(tc_eval_df))
+h_bar = 0.36
+axes[1].barh(y_pos + h_bar/2, tc_eval_df["Base Rent Only (%)"], height=h_bar, color="#4c72b0", label="Base Asking Rent Only")
+axes[1].barh(y_pos - h_bar/2, tc_eval_df["Total Winter Cost (%)"], height=h_bar, color="#dd8452", label="Total Winter Cost (+Utilities + ONAY! 4.2k)")
+axes[1].set_yticks(y_pos)
+axes[1].set_yticklabels(tc_eval_df["Scenario"], fontsize=8.5)
+axes[1].invert_yaxis()
+axes[1].set_xlabel("Share of Almaty Rental Supply Affordable (%)")
+axes[1].set_title("Affordability Impact of Winter Utilities & ONAY! Pass")
+axes[1].legend(loc="upper right", fontsize=8.2)
+axes[1].set_xlim(0, 42)
+for i, (b_v, t_v) in enumerate(zip(tc_eval_df["Base Rent Only (%)"], tc_eval_df["Total Winter Cost (%)"])):
+    axes[1].text(b_v + 0.6, i + h_bar/2, f"{b_v:.1f}%", va="center", fontsize=7.8)
+    axes[1].text(t_v + 0.6, i - h_bar/2, f"{t_v:.1f}%", va="center", fontsize=7.8)
+
+plt.tight_layout()
+plt.savefig(FIG_DIR / "fig9_commute_and_total_cost.png", dpi=160, bbox_inches="tight")
+plt.show()
+"""
+        )
+    )
+
+    cells.append(
+        code(
+            """
+# 7B.2 Research Modeling Upgrade: NLP Renovation/JK + OSRM Commute + Spatial CV + Moran's I + Quantile Regression
+res_df = model_df.copy()
+res_df["nlp_text_clean"] = res_df["nlp_text_clean"].fillna("")
+
+nlp_num_cols = [
+    "area_m2", "rooms", "dist_nearest_uni_km", "osrm_road_uni_km", "osrm_drive_uni_min",
+    "floor_ratio", "is_furnished", "has_internet", "has_ac",
+    "is_residential_complex", "has_parking_or_security", "deposit_required_flag",
+]
+nlp_cat_cols = ["city_grp", "district_grp", "source", "renovation_tier"]
+nlp_feat_cols = nlp_num_cols + nlp_cat_cols + ["nlp_text_clean"]
+
+X_res = res_df[nlp_feat_cols].copy()
+for bcol in ["is_furnished", "has_internet", "has_ac", "is_residential_complex", "has_parking_or_security", "deposit_required_flag"]:
+    X_res[bcol] = X_res[bcol].astype(int)
+
+X_res_train = X_res.loc[idx_train]
+X_res_test = X_res.loc[idx_test]
+
+def make_research_preproc():
+    return ColumnTransformer(
+        transformers=[
+            ("num", Pipeline([("imp", SimpleImputer(strategy="median")), ("sc", StandardScaler())]), nlp_num_cols),
+            ("cat", OneHotEncoder(handle_unknown="ignore", sparse_output=False), nlp_cat_cols),
+            ("txt", Pipeline([
+                ("tfidf", TfidfVectorizer(max_features=80, ngram_range=(1, 2), min_df=3)),
+                ("svd", TruncatedSVD(n_components=12, random_state=42)),
+            ]), "nlp_text_clean"),
+        ]
+    )
+
+def make_research_hgb():
+    return Pipeline([
+        ("prep", make_research_preproc()),
+        ("reg", HistGradientBoostingRegressor(max_depth=5, learning_rate=0.05, max_iter=260, min_samples_leaf=14, random_state=42)),
+    ])
+
+# 5-Fold Train CV for Research HGB (+NLP +OSRM)
+cv_res_hgb = []
+for ti, vi in kf.split(X_res_train):
+    m_f = make_research_hgb().fit(X_res_train.iloc[ti], np.log1p(y_train[ti]))
+    cv_res_hgb.append(mean_absolute_error(y_train[vi], np.expm1(m_f.predict(X_res_train.iloc[vi]))))
+res_hgb_cv_mae = float(np.mean(cv_res_hgb))
+
+# Fit on full X_res_train and evaluate on identical locked X_test
+res_hgb_pipe = make_research_hgb().fit(X_res_train, np.log1p(y_train))
+pred_res_hgb = np.expm1(res_hgb_pipe.predict(X_res_test))
+res_hgb_metrics = eval_metrics("5. Research HGB (+NLP Renovation & OSRM)", y_test, pred_res_hgb)
+res_hgb_metrics["Train 5-Fold CV MAE (KZT)"] = round(res_hgb_cv_mae, 0)
+res_hgb_metrics["CV Std (KZT)"] = round(float(np.std(cv_res_hgb)), 0)
+
+# Paired bootstrap 95% CI: Tabular HGB vs Research HGB (+NLP+OSRM)
+ae_res_hgb = np.abs(y_test - np.clip(pred_res_hgb, 40_000, None))
+diff_tab_res = np.mean(ae_hgb[boot_idx] - ae_res_hgb[boot_idx], axis=1)
+ci_tab_res = (float(np.percentile(diff_tab_res, 2.5)), float(np.percentile(diff_tab_res, 97.5)))
+
+# Spatial Cross-Validation: 5-Fold GroupKFold over 10 spatial K-Means clusters of (lat, lon)
+km_spatial = KMeans(n_clusters=10, random_state=42, n_init=10)
+spatial_clusters = km_spatial.fit_predict(res_df.loc[idx_train, ["lat", "lon"]])
+gkf = GroupKFold(n_splits=5)
+spatial_cv_tab, spatial_cv_res = [], []
+for ti, vi in gkf.split(X_res_train, y_train, groups=spatial_clusters):
+    m_t = make_hgb().fit(X_train.iloc[ti], np.log1p(y_train[ti]))
+    spatial_cv_tab.append(mean_absolute_error(y_train[vi], np.expm1(m_t.predict(X_train.iloc[vi]))))
+    m_r = make_research_hgb().fit(X_res_train.iloc[ti], np.log1p(y_train[ti]))
+    spatial_cv_res.append(mean_absolute_error(y_train[vi], np.expm1(m_r.predict(X_res_train.iloc[vi]))))
+spatial_cv_tab_mae = float(np.mean(spatial_cv_tab))
+spatial_cv_res_mae = float(np.mean(spatial_cv_res))
+
+# Spatial Autocorrelation: Global Moran's I on Almaty exact-GPS OLS residuals (k=8 inverse-distance weights, 999 permutations)
+alm_gps_m = almaty_df[almaty_df["coord_precision"] == "exact_gps"].copy().reset_index(drop=True)
+alm_gps_ols = smf.ols("price_kzt ~ area_m2 + rooms + dist_nearest_uni_km + is_furnished + C(district)", data=alm_gps_m).fit()
+e_vec = alm_gps_ols.resid.to_numpy(float)
+e_dev = e_vec - e_vec.mean()
+D_alm = haversine_km_matrix(alm_gps_m["lat"].to_numpy(), alm_gps_m["lon"].to_numpy(), alm_gps_m["lat"].to_numpy(), alm_gps_m["lon"].to_numpy())
+n_m = len(e_dev)
+W = np.zeros((n_m, n_m), dtype=float)
+k_nn = 8
+for i in range(n_m):
+    order = np.argsort(D_alm[i])
+    nbrs = [j for j in order if j != i][:k_nn]
+    for j in nbrs:
+        W[i, j] = 1.0 / max(D_alm[i, j], 0.05)
+row_sums = W.sum(axis=1, keepdims=True)
+W = np.divide(W, row_sums, out=np.zeros_like(W), where=row_sums > 0)
+S0 = W.sum()
+moran_i = float((n_m / S0) * (e_dev @ W @ e_dev) / (e_dev @ e_dev))
+perm_moran = []
+for _ in range(999):
+    ep = rng.permutation(e_dev)
+    perm_moran.append(float((n_m / S0) * (ep @ W @ ep) / (ep @ ep)))
+moran_p = float((np.sum(np.abs(perm_moran) >= abs(moran_i)) + 1) / 1000.0)
+
+# Quantile Regression (Q25 Budget Student Segment, Q50 Median, Q75 Upper Quartile) on log1p(y)
+q_models = {}
+q_preds = {}
+for alpha in [0.25, 0.50, 0.75]:
+    qp = Pipeline([
+        ("prep", make_research_preproc()),
+        ("reg", GradientBoostingRegressor(loss="quantile", alpha=alpha, max_depth=4, learning_rate=0.05, n_estimators=180, min_samples_leaf=14, random_state=42)),
+    ])
+    qp.fit(X_res_train, np.log1p(y_train))
+    q_models[alpha] = qp
+    q_preds[alpha] = np.expm1(qp.predict(X_res_test))
+
+q25_pred = np.minimum(q_preds[0.25], q_preds[0.50])
+q50_pred = q_preds[0.50]
+q75_pred = np.maximum(q_preds[0.75], q_preds[0.50])
+iqr_coverage_pct = float(np.mean((y_test >= q25_pred) & (y_test <= q75_pred)) * 100)
+q25_pinball = float(mean_pinball_loss(y_test, q25_pred, alpha=0.25))
+q50_mae = float(mean_absolute_error(y_test, q50_pred))
+med_interval_width = float(np.median(q75_pred - q25_pred))
+
+print("=== REAL RESEARCH MODELING & SPATIAL ECONOMETRICS SUMMARY ===")
+print(f"4. Tabular HGB         : Train 5-Fold CV MAE = {cv_summary_df.loc[cv_summary_df['Model'].str.startswith('4.'), 'Train 5-Fold CV MAE (KZT)'].iloc[0]:,.0f} KZT | Test MAE = {results_df.loc[results_df['Model'].str.startswith('4.'), 'MAE (KZT)'].iloc[0]:,.0f} KZT | Spatial CV MAE = {spatial_cv_tab_mae:,.0f} KZT")
+print(f"5. Research HGB (+NLP) : Train 5-Fold CV MAE = {res_hgb_cv_mae:,.0f} KZT | Test MAE = {res_hgb_metrics['MAE (KZT)']:,.0f} KZT (R²={res_hgb_metrics['R2']:.3f}) | Spatial CV MAE = {spatial_cv_res_mae:,.0f} KZT")
+print(f"   Bootstrap MAE(Tabular - Research HGB): {np.mean(ae_hgb - ae_res_hgb):+,.0f} KZT | 95% CI: [{ci_tab_res[0]:+,.0f}, {ci_tab_res[1]:+,.0f}]")
+print(f"Global Moran's I on Almaty Exact-GPS OLS Residuals (k=8, n={n_m}): I = {moran_i:+.3f} (permutation p = {moran_p:.4f})")
+print(f"Quantile Regression (Q25/Q50/Q75): Test Q50 MAE = {q50_mae:,.0f} KZT | Q25 Pinball Loss = {q25_pinball:,.0f} KZT | Empirical [Q25, Q75] Coverage = {iqr_coverage_pct:.1f}% (nominal 50%) | Median Interval Width = {med_interval_width:,.0f} KZT")
+
+# Chart 10: Quantile Prediction Intervals (Q25-Q75) + Random vs Spatial CV Comparison
+fig, axes = plt.subplots(1, 2, figsize=(13.5, 4.8))
+
+# Left: Sorted Held-Out Test Flats with Q25-Q75 Prediction Band (first 80 budget/mid student flats <= 600k)
+order_q = np.argsort(q50_pred)
+mask_q = y_test[order_q] <= 750_000
+ord_sub = order_q[mask_q]
+xs = np.arange(len(ord_sub))
+axes[0].fill_between(xs, q25_pred[ord_sub]/1000.0, q75_pred[ord_sub]/1000.0, color="#1f77b4", alpha=0.22, label=f"Predicted [Q25, Q75] Band (cov={iqr_coverage_pct:.1f}%)")
+axes[0].plot(xs, q50_pred[ord_sub]/1000.0, color="#1f77b4", lw=1.6, label="Predicted Q50 Median")
+axes[0].scatter(xs, y_test[ord_sub]/1000.0, color="#d62728", s=12, alpha=0.65, label="Actual Held-Out Rent")
+axes[0].set_xlabel("Held-Out Test Apartments (sorted by predicted median rent)")
+axes[0].set_ylabel("Monthly Rent (thousand KZT)")
+axes[0].set_title("Quantile Regression: Budget Q25–Q75 Prediction Intervals")
+axes[0].legend(loc="upper left", fontsize=8.2)
+
+# Right: Random 5-Fold CV vs Spatial GroupKFold CV MAE
+cats = ["Tabular HGB\\n(Baseline Features)", "Research HGB\\n(+NLP Renovation & OSRM)"]
+rand_vals = [float(cv_summary_df.loc[cv_summary_df["Model"].str.startswith("4."), "Train 5-Fold CV MAE (KZT)"].iloc[0]) / 1000.0, res_hgb_cv_mae / 1000.0]
+spat_vals = [spatial_cv_tab_mae / 1000.0, spatial_cv_res_mae / 1000.0]
+x_b = np.arange(len(cats))
+w_b = 0.34
+axes[1].bar(x_b - w_b/2, rand_vals, width=w_b, color="#2a7b88", label="Random 5-Fold Train CV")
+axes[1].bar(x_b + w_b/2, spat_vals, width=w_b, color="#e07a5f", label="Spatial GroupKFold CV (10 clusters)")
+axes[1].set_xticks(x_b)
+axes[1].set_xticklabels(cats, fontsize=9.0)
+axes[1].set_ylabel("Cross-Validation MAE (thousand KZT)")
+axes[1].set_title(f"Spatial Generalization & Moran's I = {moran_i:+.3f} (p={moran_p:.3f})")
+axes[1].legend(loc="upper right", fontsize=8.2)
+for i in range(len(cats)):
+    axes[1].text(x_b[i] - w_b/2, rand_vals[i] + 2.0, f"{rand_vals[i]:.1f}k", ha="center", fontsize=8.5)
+    axes[1].text(x_b[i] + w_b/2, spat_vals[i] + 2.0, f"{spat_vals[i]:.1f}k", ha="center", fontsize=8.5)
+axes[1].set_ylim(0, max(spat_vals) * 1.22)
+
+plt.tight_layout()
+plt.savefig(FIG_DIR / "fig10_research_spatial_quantile.png", dpi=160, bbox_inches="tight")
+plt.show()
+
+# 7B.3 Longitudinal Panel Status (listing_snapshots in SQLite)
+n_snap_days = int(snapshots_df["snapshot_date"].nunique()) if len(snapshots_df) else 0
+print(f"\\nLongitudinal Panel Status (SQLite `listing_snapshots`): {n_snap_days} snapshot day(s), {len(snapshots_df):,} rows.")
+print("Automated daily collection configured in .github/workflows/daily_snapshot.yml + collection/panel_tracker.py (Time-on-Market activates automatically once >=2 daily snapshots are collected).")
+
+# Upgraded Interactive Live Defence Demo Helper (includes OSRM drive min, Total Winter Cost & Renovation Tier)
+def recommend_for_student(university_short: str = "KazNU", budget_per_person_kzt: int = 120_000, roommates: int = 2, max_dist_km: float = 6.0, include_winter_total: bool = False) -> pd.DataFrame:
     \"\"\"Return top affordable apartments near a chosen university for live defence demo.\"\"\"
     u_row = unis_df[unis_df["short_name"] == university_short]
     if u_row.empty:
@@ -958,14 +1229,17 @@ def recommend_for_student(university_short: str = "KazNU", budget_per_person_kzt
     cand["dist_to_target_km"] = haversine_km_matrix(
         cand["lat"].to_numpy(), cand["lon"].to_numpy(), np.array([ulat]), np.array([ulon])
     )[:, 0].round(2)
-    cand["your_share_kzt"] = (cand["price_kzt"] / roommates).round(0)
-    filt = cand[(cand["dist_to_target_km"] <= max_dist_km) & (cand["your_share_kzt"] <= budget_per_person_kzt) & (cand["rooms"] >= min(roommates, 2))]
-    return filt.sort_values(["dist_to_target_km", "your_share_kzt"])[["city", "district", "rooms", "area_m2", "price_kzt", "your_share_kzt", "dist_to_target_km", "source", "title"]].head(5)
+    cand["your_rent_kzt"] = (cand["price_kzt"] / roommates).round(0)
+    cand["your_total_winter_kzt"] = ((cand["price_kzt"] + cand["est_utilities_winter_kzt"]) / roommates + cand["student_transit_pass_kzt"]).round(0)
+    cost_col = "your_total_winter_kzt" if include_winter_total else "your_rent_kzt"
+    filt = cand[(cand["dist_to_target_km"] <= max_dist_km) & (cand[cost_col] <= budget_per_person_kzt) & (cand["rooms"] >= min(roommates, 2))]
+    cols = ["city", "district", "rooms", "area_m2", "price_kzt", "your_rent_kzt", "your_total_winter_kzt", "dist_to_target_km", "osrm_drive_uni_min", "renovation_tier", "title"]
+    return filt.sort_values(["dist_to_target_km", cost_col])[cols].head(5)
 
 print("\\nLive Demo Example 1 — KazNU, 120,000 KZT/person with 2 roommates (<= 5 km):")
 display(recommend_for_student("KazNU", 120_000, roommates=2, max_dist_km=5.0))
-print("\\nLive Demo Example 2 — SDU (Kaskelen), 110,000 KZT/person with 2 roommates (<= 15 km):")
-display(recommend_for_student("SDU", 110_000, roommates=2, max_dist_km=15.0))
+print("\\nLive Demo Example 2 — QyzPU, ~159,000 KZT/person (Decrees 116+320) with 2 roommates, Total Winter Cost:")
+display(recommend_for_student("QyzPU", 159_000, roommates=2, max_dist_km=5.0, include_winter_total=True))
 """
         )
     )
@@ -1031,6 +1305,28 @@ summary_payload = {
     "budget_eval": budget_eval_df.to_dict(orient="records"),
     "top20_error_groups": {k: int(v) for k, v in top20_err["error_group"].value_counts().items()},
     "residual_phones": residual_phones,
+    # Level 1 Real Research Extensions
+    "osrm_api_pct": round(float(osrm_api_pct), 1),
+    "almaty_median_circuity": round(float(alm_med_circuity), 2),
+    "almaty_median_drive_uni_min": round(float(alm_med_drive_min), 1),
+    "almaty_median_walk_metro_min": round(float(alm_med_walk_metro_min), 1),
+    "almaty_median_util_winter_kzt": round(float(alm_med_util_winter), 0),
+    "almaty_median_total_solo_winter_kzt": round(float(alm_med_total_solo_w), 0),
+    "almaty_median_total_2rm_winter_kzt": round(float(alm_med_total_2rm_w), 0),
+    "almaty_median_movein_solo_kzt": round(float(alm_med_movein_solo), 0),
+    "total_cost_eval": tc_eval_df.to_dict(orient="records"),
+    "research_hgb_metrics": res_hgb_metrics,
+    "boot_tab_vs_res_hgb_ci": [round(ci_tab_res[0], 0), round(ci_tab_res[1], 0)],
+    "spatial_cv_tab_mae_kzt": round(float(spatial_cv_tab_mae), 0),
+    "spatial_cv_res_mae_kzt": round(float(spatial_cv_res_mae), 0),
+    "moran_i": round(float(moran_i), 3),
+    "moran_p": round(float(moran_p), 4),
+    "quantile_q50_mae_kzt": round(float(q50_mae), 0),
+    "quantile_q25_pinball_kzt": round(float(q25_pinball), 0),
+    "quantile_iqr_coverage_pct": round(float(iqr_coverage_pct), 1),
+    "quantile_med_width_kzt": round(float(med_interval_width), 0),
+    "panel_snapshot_days": int(n_snap_days),
+    "panel_snapshot_rows": int(len(snapshots_df)),
 }
 with open(DATA_CLEAN / "summary_metrics.json", "w", encoding="utf-8") as f:
     json.dump(summary_payload, f, ensure_ascii=False, indent=2)

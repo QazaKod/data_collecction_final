@@ -260,6 +260,8 @@ def load_and_harmonize_raw() -> tuple[pd.DataFrame, pd.DataFrame]:
             "without_furniture_raw": None,
             "utilities_renter_raw": None,
             "deposit_raw": None,
+            "complex_raw": None,
+            "studio_raw": None,
             "photos_count": ned["photos_count"],
             "scraped_at": ned["scraped_at"],
         }
@@ -305,6 +307,8 @@ def load_and_harmonize_raw() -> tuple[pd.DataFrame, pd.DataFrame]:
             "without_furniture_raw": etagi["without_furniture"],
             "utilities_renter_raw": etagi["utility_bill_paid_by_renter"],
             "deposit_raw": etagi["deposit"],
+            "complex_raw": None,
+            "studio_raw": etagi["studio"],
             "photos_count": etagi["photos_count"],
             "scraped_at": etagi["scraped_at"],
         }
@@ -339,6 +343,8 @@ def load_and_harmonize_raw() -> tuple[pd.DataFrame, pd.DataFrame]:
             "without_furniture_raw": None,
             "utilities_renter_raw": None,
             "deposit_raw": None,
+            "complex_raw": kn["complex_raw"],
+            "studio_raw": None,
             "photos_count": None,
             "scraped_at": kn["scraped_at"],
         }
@@ -599,7 +605,21 @@ def run_pipeline() -> None:
     df["lat"] = pd.to_numeric(df["lat_raw"], errors="coerce")
     df["lon"] = pd.to_numeric(df["lon_raw"], errors="coerce")
 
-    combined_text = (df["title_raw"].fillna("") + " " + df["params_clean"].fillna("")).str.lower()
+    combined_text = (
+        df["title_raw"].fillna("")
+        + " "
+        + df["params_clean"].fillna("")
+        + " "
+        + df["complex_raw"].fillna("").astype(str)
+    ).str.lower()
+    # Scrub any residual phone/door fragments from nlp_text_clean
+    df["nlp_text_clean"] = (
+        combined_text.str.replace(PHONE_REGEX, " ", regex=True)
+        .str.replace(r"[^\w\sа-яёәіңғүұқөһ²\-]", " ", regex=True)
+        .str.replace(r"\s+", " ", regex=True)
+        .str.strip()
+        .str.slice(0, 450)
+    )
     df["is_furnished"] = np.where(
         df["without_furniture_raw"].notna(),
         ~df["without_furniture_raw"].astype(str).str.lower().isin(["true", "1"]),
@@ -612,6 +632,41 @@ def run_pipeline() -> None:
         df["for_students_raw"].astype(str).str.lower().isin(["true", "1"]),
         combined_text.str.contains(r"студент", regex=True),
     )
+    # NLP renovation & housing-class features (targets Error Analysis top residual group)
+    lux_re = r"евроремонт|дизайнерск|эксклюзив|премиум|бизнес[\s\-]?класс|элитн|люкс|авторск|после ремонта|новый ремонт|свежий ремонт"
+    good_re = r"состояние:\s*хорошее|хорошем состоянии|отличн|уютн|современн"
+    old_re = r"состояние:\s*среднее|требует ремонта|чернов|старый фонд|общежити|без ремонта|бабушкин"
+    df["renovation_tier"] = np.select(
+        [
+            combined_text.str.contains(lux_re, regex=True),
+            combined_text.str.contains(old_re, regex=True),
+            combined_text.str.contains(good_re, regex=True),
+        ],
+        ["luxury_euro", "average_old", "good"],
+        default="unknown",
+    )
+    df["is_residential_complex"] = (
+        df["complex_raw"].notna()
+        | combined_text.str.contains(r"\bжк\b|жилой комплекс|apartments|residence", regex=True)
+    )
+    df["has_parking_or_security"] = combined_text.str.contains(
+        r"паркинг|охрана|видеонаблюден|консьерж|закрытый двор", regex=True
+    )
+    df["is_studio"] = np.where(
+        df["studio_raw"].notna(),
+        df["studio_raw"].astype(str).str.lower().isin(["true", "1"]),
+        combined_text.str.contains(r"\bстуди[яию]\b", regex=True),
+    )
+    df["deposit_required_flag"] = (
+        pd.to_numeric(df["deposit_raw"], errors="coerce").fillna(0) > 0
+    ) | combined_text.str.contains(r"депозит|залог", regex=True)
+    df["utilities_included_flag"] = np.where(
+        df["utilities_renter_raw"].notna(),
+        df["utilities_renter_raw"].astype(str).str.lower().isin(["false", "0"]),
+        combined_text.str.contains(r"коммунальн\w*\s+включ|все включено|без ком\.?\s*услуг", regex=True),
+    )
+    ceil_match = df["params_clean"].str.extract(r"потолки:\s*(\d[.,]\d)", expand=False)
+    df["ceiling_height_m"] = pd.to_numeric(ceil_match.str.replace(",", "."), errors="coerce")
     df["published_date"] = [parse_publish_date(p, s) for p, s in zip(df["publish_raw"], df["scraped_at"])]
     df["city"] = [
         normalize_city(c, d, a)
@@ -708,11 +763,79 @@ def run_pipeline() -> None:
     df["nearest_metro"] = np.where(is_alm, metro["station_en"].to_numpy()[m_idx], None)
     df["dist_metro_km"] = np.where(is_alm, np.round(D_metro[np.arange(len(df)), m_idx], 2), np.nan)
 
-    # Step 9: Derived student affordability features & integrity column
+    # Step 8b: Merge real road commute times from OSRM Table API cache
+    osrm_cache = RAW_DIR / "osrm_commute_cache.csv"
+    df["lat_r"] = df["lat"].round(4)
+    df["lon_r"] = df["lon"].round(4)
+    if osrm_cache.exists():
+        osrm_df = pd.read_csv(osrm_cache).drop_duplicates(subset=["lat_r", "lon_r", "nearest_uni_short"])
+        df = df.merge(
+            osrm_df[
+                [
+                    "lat_r",
+                    "lon_r",
+                    "nearest_uni_short",
+                    "osrm_drive_uni_min",
+                    "osrm_road_uni_km",
+                    "osrm_drive_metro_min",
+                    "osrm_road_metro_km",
+                    "est_walk_metro_min",
+                    "commute_source",
+                ]
+            ],
+            on=["lat_r", "lon_r", "nearest_uni_short"],
+            how="left",
+        )
+    else:
+        df["osrm_drive_uni_min"] = np.nan
+        df["osrm_road_uni_km"] = np.nan
+        df["osrm_drive_metro_min"] = np.nan
+        df["osrm_road_metro_km"] = np.nan
+        df["est_walk_metro_min"] = np.nan
+        df["commute_source"] = "haversine_fallback"
+
+    # Fill any uncached rows with Haversine-scaled road estimate
+    miss_osrm = df["osrm_drive_uni_min"].isna()
+    if miss_osrm.any():
+        df.loc[miss_osrm, "osrm_road_uni_km"] = np.round(df.loc[miss_osrm, "dist_nearest_uni_km"] * 1.32, 3)
+        df.loc[miss_osrm, "osrm_drive_uni_min"] = np.round(df.loc[miss_osrm, "osrm_road_uni_km"] / 28.0 * 60.0, 2)
+        df.loc[miss_osrm, "commute_source"] = "haversine_fallback"
+    df["road_circuity_ratio"] = np.round(
+        df["osrm_road_uni_km"] / np.maximum(df["dist_nearest_uni_km"], 0.1), 2
+    )
+    df = df.drop(columns=["lat_r", "lon_r"])
+    is_alm = df["city"] == "Алматы"
+
+    # Step 9: Derived student affordability & Total Cost of Living (Official 2025/2026 Tariffs)
+    # Official Almaty winter utilities (Алсеко/АлТС): ~315 KZT/m2 heating + 9,000 KZT water/elec/OSI base
+    # Official Almaty student monthly ONAY! pass (Almaty Akimat / onay.kz): 4,200 KZT/month
     df["price_per_m2"] = np.round(df["price_kzt"] / df["area_m2"], 1)
     df["cost_per_room_kzt"] = np.round(df["price_kzt"] / df["rooms"], 0)
     df["cost_2_roommates_kzt"] = np.round(df["price_kzt"] / 2.0, 0)
     df["cost_3_roommates_kzt"] = np.where(df["rooms"] >= 2, np.round(df["price_kzt"] / 3.0, 0), np.nan)
+    df["est_utilities_winter_kzt"] = np.where(
+        df["utilities_included_flag"].astype(bool),
+        0.0,
+        np.round(9_000.0 + 315.0 * df["area_m2"], 0),
+    )
+    df["est_utilities_summer_kzt"] = np.where(
+        df["utilities_included_flag"].astype(bool),
+        0.0,
+        np.round(9_000.0 + 80.0 * df["area_m2"], 0),
+    )
+    df["student_transit_pass_kzt"] = np.where(is_alm, 4_200.0, 3_500.0)
+    df["total_monthly_solo_winter_kzt"] = np.round(
+        df["price_kzt"] + df["est_utilities_winter_kzt"] + df["student_transit_pass_kzt"], 0
+    )
+    df["total_monthly_2rm_winter_kzt"] = np.round(
+        (df["price_kzt"] + df["est_utilities_winter_kzt"]) / 2.0 + df["student_transit_pass_kzt"], 0
+    )
+    df["total_monthly_3rm_winter_kzt"] = np.where(
+        df["rooms"] >= 2,
+        np.round((df["price_kzt"] + df["est_utilities_winter_kzt"]) / 3.0 + df["student_transit_pass_kzt"], 0),
+        np.nan,
+    )
+    df["est_movein_cost_solo_kzt"] = np.round(df["price_kzt"] * 2.0 + df["est_utilities_winter_kzt"], 0)
     df["affordability_tier"] = pd.cut(
         df["price_kzt"],
         bins=[0, 120_000, 200_000, 350_000, 10_000_000],
@@ -730,6 +853,7 @@ def run_pipeline() -> None:
         "is_almaty",
         "title_raw",
         "address_clean",
+        "nlp_text_clean",
         "price_kzt",
         "rooms",
         "area_m2",
@@ -737,18 +861,39 @@ def run_pipeline() -> None:
         "floor",
         "total_floors",
         "year_built",
+        "ceiling_height_m",
         "lat",
         "lon",
         "coord_precision",
         "nearest_uni_short",
         "nearest_uni_name",
         "dist_nearest_uni_km",
+        "osrm_road_uni_km",
+        "osrm_drive_uni_min",
+        "road_circuity_ratio",
+        "commute_source",
         "nearest_metro",
         "dist_metro_km",
+        "osrm_road_metro_km",
+        "osrm_drive_metro_min",
+        "est_walk_metro_min",
         "cost_per_room_kzt",
         "cost_2_roommates_kzt",
         "cost_3_roommates_kzt",
+        "est_utilities_winter_kzt",
+        "est_utilities_summer_kzt",
+        "student_transit_pass_kzt",
+        "total_monthly_solo_winter_kzt",
+        "total_monthly_2rm_winter_kzt",
+        "total_monthly_3rm_winter_kzt",
+        "est_movein_cost_solo_kzt",
         "affordability_tier",
+        "renovation_tier",
+        "is_residential_complex",
+        "has_parking_or_security",
+        "is_studio",
+        "deposit_required_flag",
+        "utilities_included_flag",
         "is_furnished",
         "has_internet",
         "has_ac",
@@ -776,6 +921,7 @@ def run_pipeline() -> None:
         ("is_almaty", "bool", "-", "Derived", "True if listing is in Almaty agglomeration"),
         ("title", "string", "-", "Web scraping", "Listing headline text"),
         ("address_clean", "string", "-", "Cleaning (PII scrubbed)", "Street/microdistrict address with door numbers and phones redacted"),
+        ("nlp_text_clean", "string", "-", "Cleaning (PII scrubbed)", "Lowercase PII-free concatenated title, params, and complex text for TF-IDF/NLP"),
         ("price_kzt", "float64", "KZT/month", "Web scraping", "Monthly apartment asking rent in Kazakhstani tenge"),
         ("rooms", "int64", "rooms", "Regex / Scraping", "Number of habitable rooms (1 to 6)"),
         ("area_m2", "float64", "m²", "Web scraping", "Total floor area in square meters"),
@@ -783,18 +929,39 @@ def run_pipeline() -> None:
         ("floor", "float64", "floor", "Regex / Scraping", "Apartment floor level"),
         ("total_floors", "float64", "floors", "Regex / Scraping", "Total stories in building"),
         ("year_built", "float64", "year", "Regex / Scraping", "Building construction year"),
+        ("ceiling_height_m", "float64", "meters", "Regex / Scraping", "Ceiling height parsed from listing parameters (where stated)"),
         ("lat", "float64", "degrees WGS84", "Scraping / Geocode", "Latitude (exact GPS or district centroid fallback)"),
         ("lon", "float64", "degrees WGS84", "Scraping / Geocode", "Longitude (exact GPS or district centroid fallback)"),
         ("coord_precision", "string", "-", "Derived", "'exact_gps' or 'district_centroid'"),
         ("nearest_uni_short", "string", "-", "NumPy + OSM API", "Abbreviation of geographically nearest university campus"),
         ("nearest_uni_name", "string", "-", "NumPy + OSM API", "Full name of nearest university campus"),
         ("dist_nearest_uni_km", "float64", "km", "NumPy Haversine", "Great-circle distance to nearest university campus"),
-        ("nearest_metro", "string", "-", "NumPy + OSM API", "Nearest Almaty Metro station (Almaty listings only)"),
+        ("osrm_road_uni_km", "float64", "km", "OSRM Routing API", "Real road network driving distance to nearest university campus"),
+        ("osrm_drive_uni_min", "float64", "minutes", "OSRM Routing API", "Real road network driving commute time to nearest university campus"),
+        ("road_circuity_ratio", "float64", "ratio", "Derived (OSRM/Haversine)", "Road distance divided by straight-line distance (street-grid detours)"),
+        ("commute_source", "string", "-", "OSRM Routing API", "'osrm_api' (live OSRM routing) or 'haversine_fallback'"),
+        ("nearest_metro", "string", "-", "NumPy + OSM API", "Nearest Almaty Metro station (12 stations incl. Kalkaman)"),
         ("dist_metro_km", "float64", "km", "NumPy Haversine", "Great-circle distance to nearest Almaty Metro station"),
+        ("osrm_road_metro_km", "float64", "km", "OSRM Routing API", "Real road distance to nearest Almaty Metro station"),
+        ("osrm_drive_metro_min", "float64", "minutes", "OSRM Routing API", "Real driving time to nearest Almaty Metro station"),
+        ("est_walk_metro_min", "float64", "minutes", "Derived (OSRM road)", "Estimated walking time to nearest Almaty Metro station at 4.8 km/h"),
         ("cost_per_room_kzt", "float64", "KZT/month", "Derived", "Monthly rent divided by room count"),
         ("cost_2_roommates_kzt", "float64", "KZT/month", "Derived", "Monthly rent split equally between 2 roommates"),
         ("cost_3_roommates_kzt", "float64", "KZT/month", "Derived", "Monthly rent split between 3 roommates (for >=2-room flats)"),
+        ("est_utilities_winter_kzt", "float64", "KZT/month", "Official Alseko/AlTS", "Estimated winter utilities (315 KZT/m2 heating + 9,000 KZT base; 0 if included)"),
+        ("est_utilities_summer_kzt", "float64", "KZT/month", "Official Alseko/AlTS", "Estimated non-heating utilities (80 KZT/m2 + 9,000 KZT base; 0 if included)"),
+        ("student_transit_pass_kzt", "float64", "KZT/month", "Official ONAY! Akimat", "Official student monthly transit pass (4,200 KZT Almaty; 3,500 KZT regional)"),
+        ("total_monthly_solo_winter_kzt", "float64", "KZT/month", "Derived (Total Cost)", "Solo monthly housing + winter utilities + student ONAY! transit pass"),
+        ("total_monthly_2rm_winter_kzt", "float64", "KZT/month", "Derived (Total Cost)", "Per-student monthly total cost with 2 roommates (winter utilities + ONAY!)"),
+        ("total_monthly_3rm_winter_kzt", "float64", "KZT/month", "Derived (Total Cost)", "Per-student monthly total cost with 3 roommates (>=2R, winter utilities + ONAY!)"),
+        ("est_movein_cost_solo_kzt", "float64", "KZT", "Derived (Move-in)", "Estimated first-month move-in outlay (1st month + 100% deposit + utilities)"),
         ("affordability_tier", "string", "-", "Derived", "Flat monthly rent tier (Budget / Moderate / Mid-Market / Premium)"),
+        ("renovation_tier", "string", "-", "NLP / Regex", "Parsed renovation quality (luxury_euro / good / average_old / unknown)"),
+        ("is_residential_complex", "bool", "-", "NLP / Scraping", "True if apartment is in a named residential complex (ЖК)"),
+        ("has_parking_or_security", "bool", "-", "NLP / Regex", "True if parking, security, concierge, or gated courtyard mentioned"),
+        ("is_studio", "bool", "-", "NLP / Scraping", "True if studio apartment"),
+        ("deposit_required_flag", "bool", "-", "NLP / Scraping", "True if security deposit is explicitly required"),
+        ("utilities_included_flag", "bool", "-", "NLP / Scraping", "True if utilities are included in monthly rent"),
         ("is_furnished", "bool", "-", "Regex / Scraping", "True if apartment is advertised as furnished"),
         ("has_internet", "bool", "-", "Regex / Scraping", "True if internet/Wi-Fi is mentioned"),
         ("has_ac", "bool", "-", "Regex / Scraping", "True if air conditioning is mentioned"),
@@ -808,7 +975,29 @@ def run_pipeline() -> None:
     dd_df = pd.DataFrame(dd_rows, columns=["column", "dtype", "unit", "source", "meaning"])
     dd_df.to_csv(CLEAN_DIR / "data_dictionary.csv", index=False, encoding="utf-8-sig")
 
-    # Populate SQLite database (Method 3)
+    # Build longitudinal listing_snapshots table (baseline + any daily snapshot CSVs)
+    snap_dir = BASE_DIR / "data" / "snapshots"
+    snap_cols = ["snapshot_date", "source", "external_id", "city", "district", "price_kzt", "rooms", "area_m2", "nearest_uni_short"]
+    base_snap = clean_df[["source", "external_id", "city", "district", "price_kzt", "rooms", "area_m2", "nearest_uni_short"]].copy()
+    base_snap["snapshot_date"] = clean_df["scraped_at"].astype(str).str.slice(0, 10)
+    snap_frames = [base_snap[snap_cols]]
+    if snap_dir.exists():
+        for sp in sorted(snap_dir.glob("snapshot_*.csv")):
+            try:
+                sdf = pd.read_csv(sp)
+                if set(snap_cols).issubset(sdf.columns):
+                    snap_frames.append(sdf[snap_cols])
+            except Exception:
+                pass
+    snapshots_df = pd.concat(snap_frames, ignore_index=True)
+    snapshots_df["snapshot_date"] = snapshots_df["snapshot_date"].astype(str)
+    snapshots_df["source"] = snapshots_df["source"].astype(str)
+    snapshots_df["external_id"] = snapshots_df["external_id"].astype(str)
+    snapshots_df = snapshots_df.drop_duplicates(
+        subset=["snapshot_date", "source", "external_id"], keep="last"
+    )
+
+    # Populate SQLite database (Method 3 — 8 relational tables)
     if DB_PATH.exists():
         DB_PATH.unlink()
     with sqlite3.connect(DB_PATH) as conn:
@@ -819,6 +1008,7 @@ def run_pipeline() -> None:
         budgets.to_sql("student_budgets", conn, index=False, if_exists="replace")
         audit_df.to_sql("cleaning_audit", conn, index=False, if_exists="replace")
         dd_df.to_sql("data_dictionary", conn, index=False, if_exists="replace")
+        snapshots_df.to_sql("listing_snapshots", conn, index=False, if_exists="replace")
 
     print("\n=== CLEANING & SQLITE SUMMARY ===")
     print(f"Total clean rows : {len(clean_df):,} (is_generated=True count: {int(clean_df['is_generated'].sum())})")

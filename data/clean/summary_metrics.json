@@ -761,5 +761,74 @@
     "Group C: Standard-Size Under-prediction (Unobserved Renovation)": 7,
     "Group D: Standard-Size Over-prediction (Unobserved Condition)": 3
   },
-  "residual_phones": 0
+  "residual_phones": 0,
+  "osrm_api_pct": 100.0,
+  "almaty_median_circuity": 1.46,
+  "almaty_median_drive_uni_min": 4.2,
+  "almaty_median_walk_metro_min": 34.1,
+  "almaty_median_util_winter_kzt": 26356.0,
+  "almaty_median_total_solo_winter_kzt": 406509.0,
+  "almaty_median_total_2rm_winter_kzt": 205354.0,
+  "almaty_median_movein_solo_kzt": 783175.0,
+  "total_cost_eval": [
+    {
+      "Scenario": "Bachelor Stipend (52.4k)",
+      "Base Rent Only (%)": 0.2,
+      "Total Winter Cost (%)": 0.0,
+      "Drop (pp)": -0.2
+    },
+    {
+      "Scenario": "Ped./Med. Stipend (84.0k)",
+      "Base Rent Only (%)": 0.2,
+      "Total Winter Cost (%)": 0.0,
+      "Drop (pp)": -0.2
+    },
+    {
+      "Scenario": "Master Stipend (117.1k)",
+      "Base Rent Only (%)": 0.8,
+      "Total Winter Cost (%)": 0.2,
+      "Drop (pp)": -0.7
+    },
+    {
+      "Scenario": "QyzPU + Meal (~159.0k)",
+      "Base Rent Only (%)": 4.1,
+      "Total Winter Cost (%)": 1.8,
+      "Drop (pp)": -2.3
+    },
+    {
+      "Scenario": "2 Rm @ Master (117.1k/pp)",
+      "Base Rent Only (%)": 17.5,
+      "Total Winter Cost (%)": 12.7,
+      "Drop (pp)": -4.8
+    },
+    {
+      "Scenario": "3 Rm @ 120k/pp (>=2R)",
+      "Base Rent Only (%)": 35.4,
+      "Total Winter Cost (%)": 25.3,
+      "Drop (pp)": -10.1
+    }
+  ],
+  "research_hgb_metrics": {
+    "Model": "5. Research HGB (+NLP Renovation & OSRM)",
+    "MAE (KZT)": 84426.0,
+    "RMSE (KZT)": 167392.0,
+    "MAPE (%)": 24.6,
+    "R2": 0.68,
+    "Train 5-Fold CV MAE (KZT)": 103559.0,
+    "CV Std (KZT)": 13817.0
+  },
+  "boot_tab_vs_res_hgb_ci": [
+    -3334.0,
+    6835.0
+  ],
+  "spatial_cv_tab_mae_kzt": 106193.0,
+  "spatial_cv_res_mae_kzt": 100839.0,
+  "moran_i": 0.308,
+  "moran_p": 0.001,
+  "quantile_q50_mae_kzt": 89001.0,
+  "quantile_q25_pinball_kzt": 30312.0,
+  "quantile_iqr_coverage_pct": 45.3,
+  "quantile_med_width_kzt": 79099.0,
+  "panel_snapshot_days": 1,
+  "panel_snapshot_rows": 1168
 }

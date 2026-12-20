@@ -1,0 +1,37 @@
+name: Daily Longitudinal Rental Snapshot
+
+on:
+  schedule:
+    # Run daily at 04:00 UTC (09:00 Almaty time) for longitudinal Time-on-Market tracking
+    - cron: "0 4 * * *"
+  workflow_dispatch:
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.10
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Collect polite daily rental listings
+        run: python collection/collect_rentals.py
+
+      - name: Clean dataset and rebuild SQLite database
+        run: python collection/clean_and_build_db.py
+
+      - name: Save dated longitudinal snapshot and compute panel metrics
+        run: python collection/panel_tracker.py --save
+
+      - name: Upload snapshot artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-rental-snapshot
+          path: data/snapshots/
