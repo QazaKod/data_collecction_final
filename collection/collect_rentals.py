@@ -263,7 +263,7 @@ def scrape_etagi(session: requests.Session, demo: bool = False) -> list[dict[str
         for page in range(1, max_pages + 1):
             url = f"{base_url}/realty_rent/?page={page}"
             try:
-                resp = session.get(url, timeout=15)
+                resp = session.get(url, timeout=7 if demo else 15)
                 if resp.status_code != 200:
                     print(f"  page {page}: HTTP {resp.status_code} -> stopping city")
                     break

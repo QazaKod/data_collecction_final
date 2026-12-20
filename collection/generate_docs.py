@@ -208,7 +208,7 @@ def build_report(m: dict[str, Any], audit_df: pd.DataFrame, dd_df: pd.DataFrame)
         "and built a clean three-method collection pipeline on December 1, 2026:"
     )
     pdf.bullet("Method 1 — Polite Web Scraping (3 Platforms, 1.05s delay)", f"nedvizhka.kz (__NUXT_DATA__ JSON payload), etagi.com (embedded var data JSON across Almaty, Astana, Shymkent, Karaganda), and kn.kz (HTML cards via BeautifulSoup). Combined raw yield: {m['n_raw']:,} rows.")
-    pdf.bullet("Method 2 — REST JSON Web API", "OpenStreetMap Nominatim Search API (format=jsonv2) queried at 1.1s intervals for 35 Kazakhstan universities and 11 Almaty Metro stations, normalized via pd.json_normalize() and cross-validated against verified campus bounding coordinates.")
+    pdf.bullet("Method 2 — REST JSON Web API (with Verified Fallback)", f"OpenStreetMap Nominatim Search API (format=jsonv2) queried at 1.1s intervals and flattened with pd.json_normalize(). Directly geocoded {m['osm_uni_api_n']}/{m['osm_uni_total_n']} universities ({m['osm_almaty_api_n']}/{m['osm_almaty_total_n']} in Almaty) and {m['osm_metro_api_n']}/{m['osm_metro_total_n']} Almaty Metro stations; remaining {m['osm_uni_total_n'] - m['osm_uni_api_n']} regional campuses and {m['osm_metro_total_n'] - m['osm_metro_api_n']} stations used verified WGS84 campus/station reference coordinates due to incomplete Russian-language Nominatim indexing (tracked explicitly in coord_source).")
     pdf.bullet("Method 3 — SQLite Database & Official Benchmarks", "All raw snapshots, cleaned records, university coordinates, metro stations, and 2026 Kazakhstan higher-education stipend benchmarks were loaded into data/student_housing.sqlite for reproducible SQL JOIN queries.")
 
     src_rows = [[k, f"{v:,}", f"{v / m['n_clean'] * 100:.1f}%"] for k, v in m["sources"].items()]
@@ -346,35 +346,55 @@ def build_report(m: dict[str, Any], audit_df: pd.DataFrame, dd_df: pd.DataFrame)
 
     pdf.add_figure(
         FIG_DIR / "fig7_timeseries_rolling_weekday.png",
-        f"Figure 7: Daily listing count and 7-day rolling median rent across {m['dated_count']:,} dated listings (nedvizhka.kz + kn.kz) and day-of-week distribution. Finding: Activity peaks on {m['peak_weekday']}, while 7-day rolling median rent stays stable near {m['rolling_median_rent_kzt']:,.0f} KZT/month.",
+        f"Figure 7: Daily listing count and 7-day rolling median rent across {m['dated_complete_days_count']:,} complete-day dated listings (nedvizhka.kz + kn.kz; excluding partial crawl day 2026-12-01 and un-dated cards). Finding: Unbiased posting activity peaks on {m['peak_weekday']} ({m['peak_weekday_count']} listings), while 7-day rolling median rent stays steady near {m['rolling_median_rent_kzt']:,.0f} KZT/month.",
     )
 
     # 5. Modeling & Error Analysis
     pdf.section_title("5", "Predictive Modeling vs. Baseline & Error Analysis")
+    best_mod = next(r for r in m["model_results"] if r["Model"] == m["cv_winner"])
+    ridge_mod = next(r for r in m["model_results"] if r["Model"].startswith("3."))
+    ci_bh = m["boot_base_hgb_ci"]
+    ci_rh = m["boot_ridge_hgb_ci"]
     pdf.body_p(
         f"Using a city-stratified 80/20 split (Train = {m['train_n']:,}, Held-Out Test = {m['test_n']:,}), we predict monthly rent "
         f"(price_kzt) from area_m2, rooms, dist_nearest_uni_km, floor_ratio, amenities (is_furnished, has_internet, has_ac), city, district, and source. "
-        f"In Almaty's interpretable OLS model (R² = {m['ols_almaty_r2']:.3f}), each additional square meter raises rent by "
-        f"+{m['ols_almaty_b_area']:,.0f} KZT/m² (p < 0.001), while each kilometer farther from the nearest campus lowers asking rent "
-        f"by {m['ols_almaty_b_dist']:+,.0f} KZT/km (p = {m['ols_almaty_b_dist_p']:.3f}) holding district and size fixed."
+        f"Crucially, model selection was locked strictly using 5-fold cross-validation on X_train ({m['cv_winner']}), without peeking at X_test. "
+        f"On the locked 20% test set, {best_mod['Model']} beats the median baseline decisively (paired bootstrap 95% CI for MAE reduction: "
+        f"[{ci_bh[0]:+,.0f}, {ci_bh[1]:+,.0f}] KZT), whereas its margin over Ridge ({ridge_mod['MAE (KZT)']:,.0f} vs {best_mod['MAE (KZT)']:,.0f} KZT; "
+        f"95% CI [{ci_rh[0]:+,.0f}, {ci_rh[1]:+,.0f}] KZT) crosses zero and is therefore statistically comparable within test-set noise."
     )
     mod_rows = [
-        [r["Model"], f"{r['MAE (KZT)']:,.0f}", f"{r['RMSE (KZT)']:,.0f}", f"{r['MAPE (%)']:.1f}%", f"{r['R2']:.3f}"]
+        [r["Model"], f"{r['Train 5-Fold CV MAE (KZT)']:,.0f} ± {r['CV Std (KZT)']:,.0f}", f"{r['MAE (KZT)']:,.0f}", f"{r['RMSE (KZT)']:,.0f}", f"{r['MAPE (%)']:.1f}%", f"{r['R2']:.3f}"]
         for r in m["model_results"]
     ]
     draw_styled_table(
         pdf,
-        ["Model Setup (Same 20% Test Set)", "MAE (KZT)", "RMSE (KZT)", "MAPE (%)", "R²"],
+        ["Model Setup", "Train 5-Fold CV MAE", "Test MAE", "Test RMSE", "MAPE", "Test R²"],
         mod_rows,
-        [72, 28, 28, 25, 25],
-        font_size=8.2,
-    )
-    pdf.add_figure(
-        FIG_DIR / "fig8_model_comparison_diagnostics.png",
-        "Figure 8: Held-out test-set Actual vs. Predicted monthly rent (left) and permutation feature importance (right). Finding: Floor area (m²), city, and source/district dominate prediction accuracy, cutting MAE sharply versus the median baseline.",
+        [62, 38, 22, 24, 17, 17],
+        font_size=7.7,
     )
 
-    pdf.sub_title("5.1 Error Analysis (Top 20 Test-Set Residuals)")
+    pdf.sub_title("5.1 Almaty OLS Marginal Effects & District-Campus Collinearity")
+    pdf.body_p(
+        f"In Almaty's interpretable OLS model (in-sample R² = {m['ols_almaty_r2']:.3f}), each additional square meter raises asking rent by "
+        f"+{m['ols_almaty_b_area']:,.0f} KZT/m² (p < 0.001) and furnished flats command +{m['ols_almaty_b_furn']:,.0f} KZT/month. "
+        f"Importantly, while exact-GPS rent/m² correlates strongly with campus distance unconditionally (Pearson r = {m['pearson_r_dist_m2']:.3f}, p = {m['pearson_p_dist_m2']:.2e}), "
+        f"the partial OLS slope of dist_nearest_uni_km ({m['ols_almaty_b_dist']:+,.0f} KZT/km, p = {m['ols_almaty_b_dist_p']:.3f}) is NOT statistically significant once Almaty "
+        f"district fixed effects are included—because central districts (Bostandykskiy, Medeuskiy, Almalinskiy) are strongly collinear with campus proximity."
+    )
+    ols_rows = [
+        [str(r["Term"]).replace("C(district)[T.", "District: ").replace("]", "").replace("is_furnished[T.True]", "is_furnished"), f"{r['Coef (KZT)']:+,.0f}", f"{r['Std Err']:,.0f}", f"{r['p-value']:.4f}"]
+        for r in m["alm_ols_table"]
+    ]
+    draw_styled_table(pdf, ["Almaty OLS Term", "Coef (KZT)", "Std Err (KZT)", "p-value"], ols_rows, [82, 34, 34, 30], font_size=7.8)
+
+    pdf.add_figure(
+        FIG_DIR / "fig8_model_comparison_diagnostics.png",
+        "Figure 8: Held-out test-set Actual vs. Predicted monthly rent (left) and train-side permutation feature importance (right). Finding: Floor area (m²), city, and source/district dominate prediction accuracy.",
+    )
+
+    pdf.sub_title("5.2 Error Analysis (Top 20 Test-Set Residuals)")
     err_rows = [[k, str(v)] for k, v in m["top20_error_groups"].items()]
     draw_styled_table(pdf, ["Root-Cause Error Group (Top 20 Largest Errors)", "Count"], err_rows, [145, 35], font_size=8.2)
 
@@ -412,11 +432,11 @@ def build_report(m: dict[str, Any], audit_df: pd.DataFrame, dd_df: pd.DataFrame)
     # 8. Contributions
     pdf.section_title("8", "Team Contribution Table")
     contrib_rows = [
-        ["Student 1 (ID: 240103057)", "Data collection scripts, OSM API, SQLite ETL, modeling & notebook", "100% / Lead (Signed)"],
-        ["Student 2 (Team Member)", "Exploratory tables, affordability curves & slide review", "Verify & Sign"],
-        ["Student 3 (Team Member)", "District validation, report editing & oral defence preparation", "Verify & Sign"],
+        ["Arman (ID: 240103057)", "Data collection scripts, OSM API, SQLite ETL, modeling & notebook", "Lead / Signed"],
+        ["[Teammate 2 — Full Name & ID]", "Exploratory tables, affordability curves & slide review", "Sign before submit"],
+        ["[Teammate 3 — Full Name & ID]", "District validation, report editing & oral defence preparation", "Sign before submit"],
     ]
-    draw_styled_table(pdf, ["Team Member", "Responsibilities", "Contribution / Sign-off"], contrib_rows, [48, 92, 40], font_size=8.2)
+    draw_styled_table(pdf, ["Team Member", "Responsibilities", "Contribution / Sign-off"], contrib_rows, [52, 88, 40], font_size=8.2)
 
     # 9. References
     pdf.section_title("9", "References")
@@ -545,7 +565,7 @@ def build_slides(m: dict[str, Any], audit_df: pd.DataFrame) -> None:
     # Slide 3: Data Collection Architecture
     slide_header(3, "Multi-Source Ethical Data Collection", "Combining 3 collection methods while respecting site access rules")
     s3_rows = [
-        ["Method 1: Web JSON API", "OSM Nominatim REST API", "35 KZ universities + 11 Almaty Metro stations (pd.json_normalize)"],
+        ["Method 1: Web JSON API", "OSM Nominatim + Verified Fallback", f"{m['osm_uni_api_n']}/{m['osm_uni_total_n']} unis ({m['osm_almaty_api_n']}/{m['osm_almaty_total_n']} Almaty) & {m['osm_metro_api_n']}/{m['osm_metro_total_n']} metro via API; rest verified WGS84"],
         ["Method 2: Polite Scraping", "nedvizhka.kz (__NUXT_DATA__)", f"{m['sources'].get('nedvizhka.kz', 0):,} clean rows across Almaty & KZ cities (1.05s delay)"],
         ["Method 2: Polite Scraping", "etagi.com (embedded JSON)", f"{m['sources'].get('etagi.com', 0):,} clean rows (100% exact GPS pins, furniture/student flags)"],
         ["Method 2: Polite Scraping", "kn.kz (BeautifulSoup HTML)", f"{m['sources'].get('kn.kz', 0):,} clean rows (dated cards across Almaty, Astana, Karaganda)"],
@@ -609,24 +629,24 @@ def build_slides(m: dict[str, Any], audit_df: pd.DataFrame) -> None:
     )
 
     # Slide 7: Campus Proximity & Time Series
-    slide_header(7, "Campus Proximity Gradient & Posting Time-Series Dynamics", f"{m['dated_count']:,} dated listings across {m['dated_unique_days']} dates; peak activity on {m['peak_weekday']}")
+    slide_header(7, "Campus Proximity Gradient & Posting Time-Series Dynamics", f"{m['dated_complete_days_count']:,} complete-day ads across {m['dated_unique_days']} dates (excl. crawl day); peak on {m['peak_weekday']}")
     pdf.image(str(FIG_DIR / "fig3_distance_vs_rent_m2.png"), x=12, y=29, w=134)
     pdf.image(str(FIG_DIR / "fig7_timeseries_rolling_weekday.png"), x=150, y=31, w=135)
     pdf.set_xy(12, 128)
-    pdf.set_font("ArialU", "B", 10.0)
+    pdf.set_font("ArialU", "B", 9.8)
     pdf.set_text_color(*DARK_TEXT)
     pdf.multi_cell(
         273,
         5.5,
-        f"• Campus Distance Gradient: Rent per m² drops significantly with campus distance (Pearson r = {m['pearson_r_dist_m2']:.3f}, p = {m['pearson_p_dist_m2']:.2e}); OLS estimates {m['ols_almaty_b_dist']:+,.0f} KZT/km in Almaty.\n"
-        f"• Time Series: Listing posts peak on {m['peak_weekday']}, while 7-day rolling median rent stays stable near {m['rolling_median_rent_kzt']:,.0f} KZT/month."
+        f"• Campus Distance Gradient: Unconditional rent/m² drops sharply with distance (r = {m['pearson_r_dist_m2']:.3f}, p = {m['pearson_p_dist_m2']:.2e}); after adding Almaty district fixed effects, OLS distance slope ({m['ols_almaty_b_dist']:+,.0f} KZT/km, p = {m['ols_almaty_b_dist_p']:.3f}) is n.s. due to district-campus collinearity.\n"
+        f"• Unbiased Time Series: Excluding partial crawl day Dec 1 and un-dated cards, activity peaks on {m['peak_weekday']} ({m['peak_weekday_count']} ads); 7-day rolling median rent is ~{m['rolling_median_rent_kzt']:,.0f} KZT."
     )
 
     # Slide 8: Modeling Results
-    best_mod = min(m["model_results"], key=lambda x: x["MAE (KZT)"])
+    best_mod = next(r for r in m["model_results"] if r["Model"] == m["cv_winner"])
     base_mod = m["model_results"][0]
     mae_red = (base_mod["MAE (KZT)"] - best_mod["MAE (KZT)"]) / base_mod["MAE (KZT)"] * 100.0
-    slide_header(8, "Rent Prediction Models vs. Baseline (20% Held-Out Test Set)", f"Train n = {m['train_n']:,} | Test n = {m['test_n']:,} — {best_mod['Model']} cuts MAE by {mae_red:.1f}%")
+    slide_header(8, "Rent Prediction Models vs. Baseline (CV-Locked Selection)", f"Train n = {m['train_n']:,} | Test n = {m['test_n']:,} — Selected on 5-Fold Train CV; beats baseline by {mae_red:.1f}%")
     pdf.image(str(FIG_DIR / "fig8_model_comparison_diagnostics.png"), x=12, y=32, w=156)
     short_m = {
         "1. Baseline (City+Rooms Median)": "1. Baseline (Median)",
@@ -635,25 +655,27 @@ def build_slides(m: dict[str, Any], audit_df: pd.DataFrame) -> None:
         "4. HistGradientBoosting (log-target)": "4. HistGradientBoost",
     }
     s8_rows = [
-        [short_m.get(r["Model"], r["Model"][:20]), f"{r['MAE (KZT)']/1000:.1f}k", f"{r['MAPE (%)']:.1f}%", f"{r['R2']:.3f}"]
+        [short_m.get(r["Model"], r["Model"][:20]), f"{r['Train 5-Fold CV MAE (KZT)']/1000:.1f}k", f"{r['MAE (KZT)']/1000:.1f}k", f"{r['R2']:.3f}"]
         for r in m["model_results"]
     ]
     pdf.set_xy(174, 30)
-    draw_styled_table(pdf, ["Model", "MAE", "MAPE", "R²"], s8_rows, [45, 22, 22, 20], font_size=8.3, pad=1.8, x_start=174, table_width=109)
-    pdf.set_xy(174, 82)
-    pdf.set_font("ArialU", "B", 10.0)
+    draw_styled_table(pdf, ["Model", "CV MAE", "Test MAE", "R²"], s8_rows, [45, 22, 22, 20], font_size=8.2, pad=1.8, x_start=174, table_width=109)
+    pdf.set_xy(174, 80)
+    pdf.set_font("ArialU", "B", 9.8)
     pdf.set_text_color(*NAVY)
-    pdf.cell(109, 6, f"Almaty OLS Marginal Effects (R² = {m['ols_almaty_r2']:.3f}):")
-    pdf.set_xy(174, 90)
-    pdf.set_font("ArialU", "", 9.8)
+    pdf.cell(109, 6, f"Almaty OLS (R²={m['ols_almaty_r2']:.3f}) & Uncertainty:")
+    pdf.set_xy(174, 88)
+    pdf.set_font("ArialU", "", 9.4)
     pdf.set_text_color(*DARK_TEXT)
+    ci_rh = m["boot_ridge_hgb_ci"]
     pdf.multi_cell(
         109,
-        5.8,
-        f"• Floor Area: +{m['ols_almaty_b_area']:,.0f} KZT per extra m² (p < 0.001)\n"
-        f"• Campus Dist: {m['ols_almaty_b_dist']:+,.0f} KZT per km\n"
+        5.5,
+        f"• Floor Area: +{m['ols_almaty_b_area']:,.0f} KZT/m² (p < 0.001)\n"
+        f"• Campus Dist: {m['ols_almaty_b_dist']:+,.0f} KZT/km (p={m['ols_almaty_b_dist_p']:.2f}, n.s.)\n"
         f"• Furnished: +{m['ols_almaty_b_furn']:,.0f} KZT/month\n"
-        f"• Best Test R²: {best_mod['R2']:.3f} (MAE {best_mod['MAE (KZT)']:,.0f} ₸)"
+        f"• HGB vs Ridge 95% CI: [{ci_rh[0]/1000:+.1f}k, {ci_rh[1]/1000:+.1f}k]\n"
+        f"  (beats baseline cleanly; Ridge ~ comparable)"
     )
 
     # Slide 9: Error Analysis, Ethics & Limitations

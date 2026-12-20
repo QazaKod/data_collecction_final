@@ -6,5 +6,5 @@
 4,Regex & Type Parsing,"Cast price, rooms, area, floors, year_built, dates, amenities, and city",1366,1366,1366
 5,Missing & Outlier Filtering,"Keep 50k<=price<=2.5M KZT, 12<=area<=350 m2, 1<=rooms<=6, valid KZ university cities",1366,72,1294
 6,District Normalization & Geocoding,Standardize 8 Almaty districts & fill centroid coordinates where GPS absent,1294,215,1294
-7,Cross-Platform Deduplication,"Remove cross-site duplicates matching (city, district, rooms, ~area, ~price)",1294,112,1182
-8,Geodesic Campus Coverage Filter,Vectorized NumPy Haversine to 35 KZ universities; keep <= 30 km from campus & <= 45 km from city center,1182,5,1177
+7,Cross-Platform Deduplication,Remove cross-site & exact-GPS same-flat duplicates to prevent train/test leakage,1294,121,1173
+8,Geodesic Campus Coverage Filter,Vectorized NumPy Haversine to 35 KZ universities; keep <= 30 km from campus & <= 45 km from city center,1173,5,1168

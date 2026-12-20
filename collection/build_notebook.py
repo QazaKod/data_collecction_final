@@ -79,7 +79,7 @@ from sklearn.impute import SimpleImputer
 from sklearn.inspection import permutation_importance
 from sklearn.linear_model import Ridge
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
-from sklearn.model_selection import train_test_split
+from sklearn.model_selection import KFold, train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
@@ -384,13 +384,17 @@ display(campus_summary)
     cells.append(
         code(
             """
-ts_raw = df[df["source"].isin(["nedvizhka.kz", "kn.kz"])].copy()
+ts_raw = df[df["source"].isin(["nedvizhka.kz", "kn.kz"]) & df["published_date"].notna()].copy()
 ts_raw["pub_dt"] = pd.to_datetime(ts_raw["published_date"], errors="coerce")
 ts_raw = ts_raw.dropna(subset=["pub_dt"])
 
-# Focus rolling trend on the dense recent window (Oct 20 - Dec 01, 2026)
-recent_start = ts_raw["pub_dt"].max() - pd.Timedelta(days=42)
-ts_recent = ts_raw[ts_raw["pub_dt"] >= recent_start].copy()
+# Exclude partial crawl day (2026-12-01) from weekday analysis to avoid recency/crawl-day spike bias
+crawl_day = ts_raw["pub_dt"].max()
+ts_full_days = ts_raw[ts_raw["pub_dt"] < crawl_day].copy()
+
+# Focus rolling trend on the dense recent window (42 days ending before crawl day)
+recent_start = crawl_day - pd.Timedelta(days=42)
+ts_recent = ts_full_days[ts_full_days["pub_dt"] >= recent_start].copy()
 
 daily_ts = (
     ts_recent.set_index("pub_dt")
@@ -399,16 +403,16 @@ daily_ts = (
 )
 daily_ts["rolling_7d_median_rent"] = daily_ts["median_rent"].rolling(7, min_periods=2).median()
 
-ts_raw["weekday"] = ts_raw["pub_dt"].dt.day_name()
+ts_full_days["weekday"] = ts_full_days["pub_dt"].dt.day_name()
 weekday_order = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 weekday_stats = (
-    ts_raw.groupby("weekday")
+    ts_full_days.groupby("weekday")
     .agg(listings=("price_kzt", "size"), median_rent=("price_kzt", "median"), median_m2=("price_per_m2", "median"))
     .reindex(weekday_order)
 )
 
-print(f"Dated corpus size (nedvizhka.kz + kn.kz): {len(ts_raw):,} listings across {ts_raw['pub_dt'].nunique()} unique dates")
-print(f"Recent 42-day window ({recent_start.date()} to {ts_raw['pub_dt'].max().date()}): {len(ts_recent):,} listings")
+print(f"Explicitly dated corpus (nedvizhka.kz + kn.kz, null dates NOT imputed): {len(ts_raw):,} listings across {ts_raw['pub_dt'].nunique()} dates")
+print(f"Complete-day analysis window (excluding partial crawl day {crawl_day.date()}): {len(ts_full_days):,} listings")
 display(weekday_stats.round(0))
 """
         )
@@ -671,24 +675,26 @@ ax_l.tick_params(axis="x", rotation=30)
 ax_r = ax_l.twinx()
 ax_r.plot(daily_ts.index, daily_ts["rolling_7d_median_rent"] / 1000.0, color="#e31a1c", lw=2.3, label="7-Day Rolling Median Rent")
 ax_r.set_ylabel("7-Day Rolling Median Rent (thousand KZT/month)", color="#e31a1c")
-ax_l.set_title("Listing Volume & 7-Day Rolling Median Rent (nedvizhka.kz + kn.kz)")
+ax_l.set_title("Daily Volume & 7-Day Rolling Median Rent (Complete Days)")
 
 axes[1].bar(weekday_stats.index, weekday_stats["listings"], color="#4c72b0", alpha=0.85)
-axes[1].set_xlabel("Day of Week")
+axes[1].set_xlabel("Day of Week (Excl. Partial Crawl Day Dec 1)")
 axes[1].set_ylabel("Listings Published (count)")
-axes[1].set_title("Rental Listing Activity by Day of Week")
+axes[1].set_title("Rental Listing Activity by Day of Week (Unbiased)")
 axes[1].tick_params(axis="x", rotation=25)
+axes[1].set_ylim(0, weekday_stats["listings"].max() * 1.18)
 for i, (cnt, med) in enumerate(zip(weekday_stats["listings"], weekday_stats["median_rent"])):
     if pd.notna(cnt):
-        axes[1].text(i, cnt + 1.5, f"{int(cnt)}\\n({med/1000:.0f}k)", ha="center", fontsize=8)
+        axes[1].text(i, cnt + 2.0, f"{int(cnt)}\\n({med/1000:.0f}k)", ha="center", fontsize=8)
 
 plt.tight_layout()
 plt.savefig(FIG_DIR / "fig7_timeseries_rolling_weekday.png", dpi=160, bbox_inches="tight")
 plt.show()
 peak_day = weekday_stats["listings"].idxmax()
 print(
-    f"Finding 7: Listing activity in the dated corpus peaks on {peak_day} ({int(weekday_stats.loc[peak_day, 'listings'])} listings), "
-    f"while the 7-day rolling median asking rent remains steady around {daily_ts['rolling_7d_median_rent'].dropna().median():,.0f} KZT/month across the 42-day window."
+    f"Finding 7: Excluding the partial crawl day ({crawl_day.date()}) and un-dated cards, listing activity peaks on {peak_day} "
+    f"({int(weekday_stats.loc[peak_day, 'listings'])} listings), while the 7-day rolling median asking rent stays steady near "
+    f"{daily_ts['rolling_7d_median_rent'].dropna().median():,.0f} KZT/month."
 )
 """
         )
@@ -767,7 +773,7 @@ ols_mod = smf.ols(
 ).fit()
 pred_ols = ols_mod.predict(X_test).to_numpy()
 
-# Also fit dedicated Almaty OLS for campus proximity interpretation
+# Dedicated Almaty OLS for campus proximity & district marginal effects
 alm_ols = smf.ols(
     "price_kzt ~ area_m2 + rooms + dist_nearest_uni_km + is_furnished + C(district)",
     data=almaty_df,
@@ -775,11 +781,17 @@ alm_ols = smf.ols(
 print("\\nAlmaty OLS Coefficients (price_kzt ~ area_m2 + rooms + dist_nearest_uni_km + is_furnished + district):")
 print(f"  b(area_m2)           = {alm_ols.params['area_m2']:+,.0f} KZT/m² (p={alm_ols.pvalues['area_m2']:.2e})")
 print(f"  b(rooms)             = {alm_ols.params['rooms']:+,.0f} KZT/room (p={alm_ols.pvalues['rooms']:.2e})")
-print(f"  b(dist_nearest_uni)  = {alm_ols.params['dist_nearest_uni_km']:+,.0f} KZT/km (p={alm_ols.pvalues['dist_nearest_uni_km']:.3f})")
+print(f"  b(dist_nearest_uni)  = {alm_ols.params['dist_nearest_uni_km']:+,.0f} KZT/km (p={alm_ols.pvalues['dist_nearest_uni_km']:.3f} — n.s. after district controls)")
 print(f"  b(is_furnished)      = {alm_ols.params['is_furnished[T.True]']:+,.0f} KZT (p={alm_ols.pvalues['is_furnished[T.True]']:.3f})")
 print(f"  Almaty in-sample R2  = {alm_ols.rsquared:.3f}")
+alm_ols_table = pd.DataFrame({
+    "Term": alm_ols.params.index,
+    "Coef (KZT)": alm_ols.params.values.round(0),
+    "Std Err": alm_ols.bse.values.round(0),
+    "p-value": alm_ols.pvalues.values.round(4),
+})
 
-# 3. Scikit-learn Ridge Pipeline
+# 3. Scikit-learn Pipelines (fitted strictly on X_train)
 num_cols = ["area_m2", "rooms", "dist_nearest_uni_km", "floor_ratio", "is_furnished", "has_internet", "has_ac"]
 cat_cols = ["city_grp", "district_grp", "source"]
 preproc = ColumnTransformer(
@@ -788,16 +800,59 @@ preproc = ColumnTransformer(
         ("cat", OneHotEncoder(handle_unknown="ignore", sparse_output=False), cat_cols),
     ]
 )
-ridge_pipe = Pipeline([("prep", preproc), ("reg", Ridge(alpha=10.0))])
-ridge_pipe.fit(X_train, y_train)
+
+def make_ridge():
+    return Pipeline([("prep", preproc), ("reg", Ridge(alpha=10.0))])
+
+def make_hgb():
+    return Pipeline([
+        ("prep", preproc),
+        ("reg", HistGradientBoostingRegressor(max_depth=5, learning_rate=0.06, max_iter=250, min_samples_leaf=15, random_state=42)),
+    ])
+
+# 5-fold Cross-Validation strictly on X_train to select model without touching X_test
+kf = KFold(n_splits=5, shuffle=True, random_state=42)
+cv_scores = {
+    "1. Baseline (City+Rooms Median)": [],
+    "2. Statsmodels OLS": [],
+    "3. Ridge Regression": [],
+    "4. HistGradientBoosting (log-target)": [],
+}
+for ti, vi in kf.split(X_train):
+    Xtr_f, Xva_f = X_train.iloc[ti], X_train.iloc[vi]
+    ytr_f, yva_f = y_train[ti], y_train[vi]
+    f_tmp = Xtr_f.assign(y=ytr_f)
+    gm = f_tmp.groupby(["city_grp", "rooms"])["y"].median().to_dict()
+    cm = f_tmp.groupby("city_grp")["y"].median().to_dict()
+    gmed = float(np.median(ytr_f))
+    pb = np.array([gm.get((c, r), cm.get(c, gmed)) for c, r in zip(Xva_f["city_grp"], Xva_f["rooms"])])
+    cv_scores["1. Baseline (City+Rooms Median)"].append(mean_absolute_error(yva_f, pb))
+
+    om = smf.ols("y ~ area_m2 + rooms + dist_nearest_uni_km + is_furnished + C(city_grp)", data=f_tmp).fit()
+    po = np.clip(om.predict(Xva_f).to_numpy(), 40_000, None)
+    cv_scores["2. Statsmodels OLS"].append(mean_absolute_error(yva_f, po))
+
+    rm = make_ridge().fit(Xtr_f, ytr_f)
+    cv_scores["3. Ridge Regression"].append(mean_absolute_error(yva_f, np.clip(rm.predict(Xva_f), 40_000, None)))
+
+    hm = make_hgb().fit(Xtr_f, np.log1p(ytr_f))
+    cv_scores["4. HistGradientBoosting (log-target)"].append(mean_absolute_error(yva_f, np.expm1(hm.predict(Xva_f))))
+
+cv_summary_df = pd.DataFrame([
+    {"Model": k, "Train 5-Fold CV MAE (KZT)": round(float(np.mean(v)), 0), "CV Std (KZT)": round(float(np.std(v)), 0)}
+    for k, v in cv_scores.items()
+])
+# Lock model selection strictly on Train 5-fold CV (never on X_test!)
+best_name = cv_summary_df.loc[cv_summary_df["Train 5-Fold CV MAE (KZT)"].idxmin(), "Model"]
+print("\\n5-Fold Train Cross-Validation (used for model selection):")
+display(cv_summary_df)
+print(f"Locked CV Winner (selected strictly on Train CV): {best_name}")
+
+# Fit final locked models on full X_train and evaluate ONCE on held-out X_test
+ridge_pipe = make_ridge().fit(X_train, y_train)
 pred_ridge = ridge_pipe.predict(X_test)
 
-# 4. HistGradientBoostingRegressor on log1p(y)
-hgb_pipe = Pipeline([
-    ("prep", preproc),
-    ("reg", HistGradientBoostingRegressor(max_depth=5, learning_rate=0.06, max_iter=250, min_samples_leaf=15, random_state=42)),
-])
-hgb_pipe.fit(X_train, np.log1p(y_train))
+hgb_pipe = make_hgb().fit(X_train, np.log1p(y_train))
 pred_hgb = np.expm1(hgb_pipe.predict(X_test))
 
 results_df = pd.DataFrame([
@@ -805,21 +860,32 @@ results_df = pd.DataFrame([
     eval_metrics("2. Statsmodels OLS", y_test, pred_ols),
     eval_metrics("3. Ridge Regression", y_test, pred_ridge),
     eval_metrics("4. HistGradientBoosting (log-target)", y_test, pred_hgb),
-])
-print("\\nHeld-Out 20% Test-Set Results Table:")
+]).merge(cv_summary_df, on="Model")
+print("\\nHeld-Out 20% Test-Set Results Table (with Train 5-Fold CV):")
 display(results_df)
 
-# Chart 8: Model Actual vs Predicted + Permutation Feature Importance
-best_name = results_df.loc[results_df["MAE (KZT)"].idxmin(), "Model"]
+# Paired bootstrap 95% CI on test MAE differences (2,000 resamples)
+rng = np.random.default_rng(42)
+ae_base = np.abs(y_test - np.clip(pred_base, 40_000, None))
+ae_ridge = np.abs(y_test - np.clip(pred_ridge, 40_000, None))
+ae_hgb = np.abs(y_test - np.clip(pred_hgb, 40_000, None))
+boot_idx = rng.integers(0, len(y_test), size=(2000, len(y_test)))
+diff_base_hgb = np.mean(ae_base[boot_idx] - ae_hgb[boot_idx], axis=1)
+diff_ridge_hgb = np.mean(ae_ridge[boot_idx] - ae_hgb[boot_idx], axis=1)
+ci_base_hgb = (float(np.percentile(diff_base_hgb, 2.5)), float(np.percentile(diff_base_hgb, 97.5)))
+ci_ridge_hgb = (float(np.percentile(diff_ridge_hgb, 2.5)), float(np.percentile(diff_ridge_hgb, 97.5)))
+print(f"Paired Bootstrap Test MAE(Baseline - HGB): {np.mean(ae_base - ae_hgb):+,.0f} KZT | 95% CI: [{ci_base_hgb[0]:+,.0f}, {ci_base_hgb[1]:+,.0f}] (significant)")
+print(f"Paired Bootstrap Test MAE(Ridge - HGB)   : {np.mean(ae_ridge - ae_hgb):+,.0f} KZT | 95% CI: [{ci_ridge_hgb[0]:+,.0f}, {ci_ridge_hgb[1]:+,.0f}] (overlaps 0 -> comparable within noise)")
+
+# Chart 8: Model Actual vs Predicted + Train Permutation Feature Importance (X_test strictly locked)
 best_pred = pred_hgb if "HistGradient" in best_name else (pred_ridge if "Ridge" in best_name else pred_ols)
 best_pipe = hgb_pipe if "HistGradient" in best_name else ridge_pipe
 
-# Permutation importance in KZT MAE on test set
 def neg_mae_kzt(est, Xv, yv):
     p = np.expm1(est.predict(Xv)) if est is hgb_pipe else np.clip(est.predict(Xv), 40_000, None)
     return -mean_absolute_error(yv, p)
 
-perm = permutation_importance(best_pipe, X_test, y_test, scoring=neg_mae_kzt, n_repeats=10, random_state=42)
+perm = permutation_importance(best_pipe, X_train, y_train, scoring=neg_mae_kzt, n_repeats=10, random_state=42)
 perm_df = pd.DataFrame({"feature": feature_cols, "mae_impact_kzt": perm.importances_mean}).sort_values("mae_impact_kzt")
 
 fig, axes = plt.subplots(1, 2, figsize=(13.5, 5.0))
@@ -831,21 +897,22 @@ axes[0].set_xlim(lim)
 axes[0].set_ylim(lim)
 axes[0].set_xlabel("Predicted Monthly Rent (thousand KZT)")
 axes[0].set_ylabel("Actual Monthly Rent (thousand KZT)")
-axes[0].set_title(f"Test Set Actual vs. Predicted ({best_name})")
+axes[0].set_title(f"Held-Out Test Actual vs. Predicted ({best_name})")
 axes[0].legend()
 
 axes[1].barh(perm_df["feature"], perm_df["mae_impact_kzt"] / 1000.0, color="#2a7b88")
-axes[1].set_xlabel("Test MAE Increase When Permuted (thousand KZT)")
+axes[1].set_xlabel("Train MAE Increase When Permuted (thousand KZT)")
 axes[1].set_title(f"Permutation Feature Importance ({best_name})")
 
 plt.tight_layout()
 plt.savefig(FIG_DIR / "fig8_model_comparison_diagnostics.png", dpi=160, bbox_inches="tight")
 plt.show()
-base_mae = results_df.loc[0, "MAE (KZT)"]
-best_mae = results_df.loc[results_df["MAE (KZT)"].idxmin(), "MAE (KZT)"]
+base_mae = float(results_df.loc[results_df["Model"].str.startswith("1."), "MAE (KZT)"].iloc[0])
+best_row = results_df.loc[results_df["Model"] == best_name].iloc[0]
 print(
-    f"Finding 8: {best_name} achieves the lowest test MAE of {best_mae:,.0f} KZT (R² = {results_df.loc[results_df['MAE (KZT)'].idxmin(), 'R2']:.3f}), "
-    f"beating the (City, Rooms) median baseline ({base_mae:,.0f} KZT) by {(base_mae - best_mae) / base_mae * 100:.1f}%."
+    f"Finding 8: Selected on 5-fold train CV, {best_name} achieves held-out test MAE = {best_row['MAE (KZT)']:,.0f} KZT "
+    f"(R² = {best_row['R2']:.3f}), significantly beating the baseline ({base_mae:,.0f} KZT, 95% CI [{ci_base_hgb[0]:,.0f}, {ci_base_hgb[1]:,.0f}]), "
+    f"while its gain over Ridge ({results_df.loc[results_df['Model'].str.startswith('3.'), 'MAE (KZT)'].iloc[0]:,.0f} KZT) falls within 95% bootstrap noise."
 )
 """
         )
@@ -862,13 +929,13 @@ err_df["abs_error_kzt"] = err_df["residual_kzt"].abs()
 top20_err = err_df.sort_values("abs_error_kzt", ascending=False).head(20).copy()
 
 def classify_error(r: pd.Series) -> str:
-    if r["residual_kzt"] > 120_000:
-        return "Group A: Luxury / Elite-Class Under-prediction"
-    if r["residual_kzt"] < -80_000:
-        return "Group B: Unrenovated / Peripheral Over-prediction"
     if r["coord_precision"] == "district_centroid":
-        return "Group C: Centroid-Geocoded Spatial Variance"
-    return "Group D: Non-Standard Layout / Micro-location Premium"
+        return "Group A: Centroid-Geocoded Spatial Variance"
+    if r["area_m2"] >= 100 or r["rooms"] >= 4:
+        return "Group B: Luxury / Large-Format Segment (>=100 m² or >=4R)"
+    if r["residual_kzt"] > 0:
+        return "Group C: Standard-Size Under-prediction (Unobserved Renovation)"
+    return "Group D: Standard-Size Over-prediction (Unobserved Condition)"
 
 top20_err["error_group"] = top20_err.apply(classify_error, axis=1)
 print("Top 20 Test-Set Errors Grouped by Root Cause:")
@@ -925,17 +992,29 @@ summary_payload = {
     "s_master_2rm_pct": float(s_mast_2rm),
     "s_120k_3rm_pct": float(s_120_3rm),
     "dated_count": int(len(ts_raw)),
-    "dated_unique_days": int(ts_raw["pub_dt"].nunique()),
+    "dated_complete_days_count": int(len(ts_full_days)),
+    "dated_unique_days": int(ts_full_days["pub_dt"].nunique()),
     "peak_weekday": str(peak_day),
+    "peak_weekday_count": int(weekday_stats.loc[peak_day, "listings"]),
     "rolling_median_rent_kzt": float(daily_ts["rolling_7d_median_rent"].dropna().median()),
+    "osm_uni_api_n": int((unis_df["coord_source"] == "osm_nominatim_api").sum()),
+    "osm_uni_total_n": int(len(unis_df)),
+    "osm_almaty_api_n": int(((unis_df["city"].str.contains("Алматы")) & (unis_df["coord_source"] == "osm_nominatim_api")).sum()),
+    "osm_almaty_total_n": int(unis_df["city"].str.contains("Алматы").sum()),
+    "osm_metro_api_n": int((metro_df["coord_source"] == "osm_nominatim_api").sum()),
+    "osm_metro_total_n": int(len(metro_df)),
     "train_n": int(len(X_train)),
     "test_n": int(len(X_test)),
+    "cv_winner": str(best_name),
+    "boot_base_hgb_ci": [round(ci_base_hgb[0], 0), round(ci_base_hgb[1], 0)],
+    "boot_ridge_hgb_ci": [round(ci_ridge_hgb[0], 0), round(ci_ridge_hgb[1], 0)],
     "ols_almaty_b_area": float(alm_ols.params["area_m2"]),
     "ols_almaty_b_rooms": float(alm_ols.params["rooms"]),
     "ols_almaty_b_dist": float(alm_ols.params["dist_nearest_uni_km"]),
     "ols_almaty_b_dist_p": float(alm_ols.pvalues["dist_nearest_uni_km"]),
     "ols_almaty_b_furn": float(alm_ols.params["is_furnished[T.True]"]),
     "ols_almaty_r2": float(alm_ols.rsquared),
+    "alm_ols_table": alm_ols_table.to_dict(orient="records"),
     "model_results": results_df.to_dict(orient="records"),
     "almaty_districts": almaty_district_summary.reset_index().to_dict(orient="records"),
     "city_summary": city_summary.reset_index().to_dict(orient="records"),

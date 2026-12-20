@@ -468,14 +468,18 @@ def parse_almaty_district(row: pd.Series) -> str | None:
 
 
 def parse_publish_date(publish_raw: Any, scraped_at: Any) -> str | None:
-    """Convert Russian relative/short dates and dd.mm.yy strings to YYYY-MM-DD."""
+    """Convert Russian relative/short dates and dd.mm.yy strings to YYYY-MM-DD.
+
+    Returns None when no explicit publication date is present (never imputes
+    scraped_at, preventing artificial crawl-day spikes in time-series analysis).
+    """
     if pd.isna(scraped_at):
         ref = datetime(2026, 12, 1)
     else:
         ref = datetime.fromisoformat(str(scraped_at).replace("Z", "+00:00")).replace(tzinfo=None)
 
     if pd.isna(publish_raw) or not str(publish_raw).strip():
-        return ref.strftime("%Y-%m-%d")
+        return None
 
     s = str(publish_raw).strip().lower()
     if "сегодня" in s:
@@ -490,7 +494,7 @@ def parse_publish_date(publish_raw: Any, scraped_at: Any) -> str | None:
         try:
             return datetime(y, m, d).strftime("%Y-%m-%d")
         except ValueError:
-            return ref.strftime("%Y-%m-%d")
+            return None
 
     # "1 дек." / "28 нояб." (nedvizhka.kz)
     m_ru = re.search(r"(\d{1,2})\s+([а-я]+)", s)
@@ -503,8 +507,8 @@ def parse_publish_date(publish_raw: Any, scraped_at: Any) -> str | None:
             try:
                 return datetime(year, month, day).strftime("%Y-%m-%d")
             except ValueError:
-                return ref.strftime("%Y-%m-%d")
-    return ref.strftime("%Y-%m-%d")
+                return None
+    return None
 
 
 def run_pipeline() -> None:
@@ -647,15 +651,21 @@ def run_pipeline() -> None:
     df["lon"] = [c[1] for c in coords]
     log_step(6, "District Normalization & Geocoding", "Standardize 8 Almaty districts & fill centroid coordinates where GPS absent", len(df), int((df["coord_precision"] == "district_centroid").sum()), len(df))
 
-    # Step 7: Cross-platform near-duplicate removal
+    # Step 7: Cross-platform near-duplicate removal (attribute key + exact-GPS key)
     before = len(df)
     df["area_round"] = df["area_m2"].round(0)
     df["price_round"] = df["price_kzt"].round(-3)
     df["gps_rank"] = (df["coord_precision"] == "exact_gps").astype(int)
     df = df.sort_values(["gps_rank", "photos_count"], ascending=[False, False])
     df = df.drop_duplicates(subset=["city", "district", "rooms", "area_round", "price_round"], keep="first").copy()
+    # Also remove exact-GPS same-building same-size duplicates to prevent train/test leakage
+    gps_sub = df[df["coord_precision"] == "exact_gps"].copy()
+    gps_sub["lat_r"] = gps_sub["lat"].round(4)
+    gps_sub["lon_r"] = gps_sub["lon"].round(4)
+    dup_gps_idx = gps_sub[gps_sub.duplicated(subset=["lat_r", "lon_r", "rooms", "area_round"], keep="first")].index
+    df = df.drop(index=dup_gps_idx).copy()
     df = df.drop(columns=["area_round", "price_round", "gps_rank"])
-    log_step(7, "Cross-Platform Deduplication", "Remove cross-site duplicates matching (city, district, rooms, ~area, ~price)", before, before - len(df), len(df))
+    log_step(7, "Cross-Platform Deduplication", "Remove cross-site & exact-GPS same-flat duplicates to prevent train/test leakage", before, before - len(df), len(df))
 
     # Step 8: Vectorized NumPy Haversine distance to universities & Almaty Metro
     unis = pd.read_csv(RAW_DIR / "universities_osm.csv")
