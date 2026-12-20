@@ -39,18 +39,35 @@ def verify_all() -> None:
     assert int(df["is_generated"].sum()) == 0, "Expected 0% generated rows"
     assert df.duplicated(subset=["source", "external_id"]).sum() == 0, "Found duplicate (source, external_id)"
 
-    phone_pat = re.compile(r"(?:\+?7|8)[\s\-\(]*\d{3}[\s\-\)]*\d{2,3}[\s\-]*\d{2}")
-    rem_phones = sum(
+    # Strict Law No. 94-V PII check across all human text columns (incl. truncated kn.kz phone strings '+7 777 238 6....')
+    phone_pat = re.compile(r"(?:\+?7|8)[\s\-\(]*\d{3}[\s\-\)]*\d{2,3}[\s\-]*\d{0,2}[\s\-]*\.{0,6}")
+    skip_id_cols = {"external_id", "url", "scraped_at", "price_raw"}
+    rem_phones_clean = sum(
         int(df[c].fillna("").astype(str).str.contains(phone_pat).sum())
         for c in df.select_dtypes(include="object").columns
+        if c not in skip_id_cols
     )
-    assert rem_phones == 0, f"Residual phone strings found: {rem_phones}"
+    assert rem_phones_clean == 0, f"Residual phone strings found in clean_listings: {rem_phones_clean}"
+    realtor_leaks = int(df["nlp_text_clean"].fillna("").str.contains(r"риэлтор|агентств", case=False, regex=True).sum())
+    assert realtor_leaks == 0, f"Realtor PII strings found in nlp_text_clean: {realtor_leaks}"
+    bad_districts = int(df["district"].fillna("").str.contains(r"\d+\s*фото|комнатн|ул\.", case=False, regex=True).sum())
+    assert bad_districts == 0, f"Dirty district strings found: {bad_districts}"
+    assert int(df.loc[df["source"] == "nedvizhka.kz", "is_furnished"].sum()) > 200, "is_furnished regex broken for nedvizhka.kz!"
+    assert int((df["price_per_m2"] < 1500).sum()) == 0, "Found obvious price/m2 typo (< 1,500 KZT/m2)!"
     digit_leaks = int(df["nlp_text_clean"].fillna("").str.contains(r"\d").sum())
     assert digit_leaks == 0, f"Digit leakage in nlp_text_clean: {digit_leaks}"
     assert int(df.loc[df["coord_precision"] == "district_centroid", "osrm_drive_uni_min"].notna().sum()) == 0, "Centroid rows must not have OSRM values"
     assert int(df.loc[df["city"] != "Алматы", "student_transit_pass_kzt"].notna().sum()) == 0, "Non-Almaty transit pass must be NaN"
+    assert int(df.loc[df["city"] != "Алматы", "est_utilities_winter_kzt"].notna().sum()) == 0, "Non-Almaty AlTS utilities must be NaN"
 
     with sqlite3.connect(DB_PATH) as conn:
+        raw_df = pd.read_sql_query("SELECT * FROM raw_listings", conn)
+        rem_phones_raw = sum(
+            int(raw_df[c].fillna("").astype(str).str.contains(phone_pat).sum())
+            for c in raw_df.select_dtypes(include="object").columns
+            if c not in skip_id_cols
+        )
+        assert rem_phones_raw == 0, f"Residual phone strings found in SQLite raw_listings: {rem_phones_raw}"
         for tbl in [
             "raw_listings",
             "clean_listings",

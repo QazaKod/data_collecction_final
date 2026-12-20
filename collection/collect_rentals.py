@@ -190,7 +190,8 @@ def scrape_nedvizhka(session: requests.Session, demo: bool = False) -> list[dict
             except Exception as exc:
                 print(f"  page {page}: error {exc} -> stopping feed")
                 break
-            time.sleep(REQUEST_DELAY_SEC)
+            # kn.kz robots.txt specifies Crawl-delay: 2 for User-Agent: *
+            time.sleep(max(REQUEST_DELAY_SEC, 2.05))
     return all_rows
 
 
@@ -282,7 +283,8 @@ def scrape_etagi(session: requests.Session, demo: bool = False) -> list[dict[str
             except Exception as exc:
                 print(f"  page {page}: error {exc} -> stopping city")
                 break
-            time.sleep(REQUEST_DELAY_SEC)
+            # kn.kz robots.txt specifies Crawl-delay: 2 for User-Agent: *
+            time.sleep(max(REQUEST_DELAY_SEC, 2.05))
     return all_rows
 
 
@@ -375,7 +377,8 @@ def scrape_kn(session: requests.Session, demo: bool = False) -> list[dict[str, A
             except Exception as exc:
                 print(f"  page {page}: error {exc} -> stopping")
                 break
-            time.sleep(REQUEST_DELAY_SEC)
+            # kn.kz robots.txt specifies Crawl-delay: 2 for User-Agent: *
+            time.sleep(max(REQUEST_DELAY_SEC, 2.05))
     return all_rows
 
 
@@ -425,9 +428,15 @@ def main(demo: bool = False) -> None:
             print("\n[Demo warning] Live network unreachable; skipping overwrite of cached demo_sample.csv.")
         return
 
-    pd.DataFrame(ned_rows).to_csv(RAW_DIR / "raw_nedvizhka.csv", index=False, encoding="utf-8-sig")
-    pd.DataFrame(etagi_rows).to_csv(RAW_DIR / "raw_etagi.csv", index=False, encoding="utf-8-sig")
-    pd.DataFrame(kn_rows).to_csv(RAW_DIR / "raw_kn.csv", index=False, encoding="utf-8-sig")
+    for fname, rows in [
+        ("raw_nedvizhka.csv", ned_rows),
+        ("raw_etagi.csv", etagi_rows),
+        ("raw_kn.csv", kn_rows),
+    ]:
+        if rows:
+            pd.DataFrame(rows).to_csv(RAW_DIR / fname, index=False, encoding="utf-8-sig")
+        else:
+            print(f"  [Warning] 0 rows collected for {fname}; keeping previous cached file untouched.")
 
     print("\n=== FULL COLLECTION COMPLETE ===")
     print(f"  nedvizhka.kz : {len(ned_rows):,} raw rows -> raw_nedvizhka.csv")

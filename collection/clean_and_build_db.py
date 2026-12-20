@@ -209,6 +209,50 @@ RU_MONTHS: dict[str, int] = {
 
 PHONE_REGEX = re.compile(r"(?:\+?7|8)[\s\-\(]*\d{3}[\s\-\)]*\d{2,3}[\s\-]*\d{0,2}[\s\-]*\.{0,6}")
 DOOR_NUM_REGEX = re.compile(r"(?:,\s*(?:кв|квартира|д|дом)\.?\s*\d+[а-яa-z0-9/\-]*)", re.IGNORECASE)
+# Removes street house/building numbers such as 'ул. Тулебаева, 95/1', 'Достык 132', 'Туркестан 4Б', 'Керемет 3 к2'
+HOUSE_TAIL_REGEX = re.compile(r"(?:,\s*|\s+)\d+[а-яa-z]?(?:[\/\-]\d+[а-яa-z]?)?(?:\s*к\d+)?(?=\s*(?:$|,|-|\|))", re.IGNORECASE)
+# Cuts kn.kz seller/realtor/phone tail at the end of card descriptions
+KN_SELLER_TAIL_REGEX = re.compile(
+    r"\|\s*(?:частное лицо|собственник|хозяин|риэлтор|агентство|компания|специалист|проверенный|"
+    r"[^|]{1,60}(?:риэлтор|агентств|компан|\+7|8\s*7\d{2})).*$",
+    re.IGNORECASE,
+)
+
+NON_ALMATY_DISTRICTS: dict[str, str] = {
+    "есиль": "Есильский",
+    "нура": "Нура",
+    "сарыарк": "Сарыарка",
+    "байконыр": "Байконыр",
+    "сарайшык": "Сарайшык",
+    "алматы р-н": "Алматы (Астана)",
+    "район алматы": "Алматы (Астана)",
+    "алматинск": "Алматы (Астана)",
+    "казыбек би": "им. Казыбек би",
+    "бокейхан": "им. А. Бокейхана",
+    "октябрьск": "им. А. Бокейхана",
+    "абайск": "Абайский",
+    "аль-фараб": "Аль-Фарабийский",
+    "енбекш": "Енбекшинский",
+    "каратау": "Каратауский",
+    "туран": "Туран",
+}
+
+
+def scrub_pii_text(s: Any, strip_houses: bool = False) -> str:
+    """Remove phone numbers, kn.kz seller/realtor tails, and (optionally) exact house numbers."""
+    if pd.isna(s):
+        return ""
+    out = str(s)
+    out = KN_SELLER_TAIL_REGEX.sub("", out)
+    out = PHONE_REGEX.sub("[REDACTED]", out)
+    out = DOOR_NUM_REGEX.sub("", out)
+    if strip_houses:
+        out = re.sub(r"^null,?\s*", "", out, flags=re.IGNORECASE)
+        out = HOUSE_TAIL_REGEX.sub("", out)
+    # Also scrub trailing 'Имя Фамилия риэлтор/агентство' and standalone realtor/agency markers
+    out = re.sub(r"(?:[А-ЯЁA-Z][а-яёa-z]+\s+){1,3}(?:риэлтор|агентств\w*|компан\w*)", " ", out, flags=re.IGNORECASE)
+    out = re.sub(r"\b(?:риэлтор\w*|агентств\w*)\b", " ", out, flags=re.IGNORECASE)
+    return re.sub(r"\s+", " ", out).strip(" ,|")
 
 
 def haversine_km_matrix(
@@ -314,6 +358,7 @@ def load_and_harmonize_raw() -> tuple[pd.DataFrame, pd.DataFrame]:
         }
     )
 
+    kn_desc_safe = kn["description_raw"].apply(lambda x: scrub_pii_text(x, strip_houses=False))
     kn_std = pd.DataFrame(
         {
             "source": kn["source"],
@@ -322,16 +367,16 @@ def load_and_harmonize_raw() -> tuple[pd.DataFrame, pd.DataFrame]:
             "title_raw": kn["title_raw"],
             "address_raw": kn["address_raw"],
             "city_raw": kn["city_raw"],
-            "district_raw": kn["description_raw"],
+            "district_raw": None,
             "price_raw": kn["price_raw"],
             "rooms_raw": kn["title_raw"],
             "area_raw": kn["area_raw"],
             "floor_raw": kn["floor_info_raw"],
             "floors_raw": kn["floor_info_raw"],
-            "year_raw": kn["description_raw"],
+            "year_raw": None,
             "lat_raw": np.nan,
             "lon_raw": np.nan,
-            "params_raw": kn["description_raw"],
+            "params_raw": kn_desc_safe,
             "rent_type_raw": "Помесячно",
             "publish_raw": kn["publish_date_raw"],
             "views_raw": None,
@@ -356,8 +401,12 @@ def load_and_harmonize_raw() -> tuple[pd.DataFrame, pd.DataFrame]:
         if col not in combined.columns:
             combined[col] = np.nan
     combined = combined[list(ned_std.columns)]
-    # Also prepare a PII-safe raw snapshot for SQLite storage
+    # Also prepare a strictly PII-safe raw snapshot for SQLite storage (KZ Law No. 94-V)
     raw_safe = combined.drop(columns=["raw_seller_name", "phone_fragment_raw", "house_num_raw"]).copy()
+    for _tcol in ["title_raw", "address_raw", "district_raw", "params_raw"]:
+        raw_safe[_tcol] = raw_safe[_tcol].apply(
+            lambda x: scrub_pii_text(x, strip_houses=(_tcol in {"address_raw", "title_raw"})) if pd.notna(x) else x
+        )
     raw_safe["had_pii_stripped"] = (
         combined["raw_seller_name"].notna()
         | combined["phone_fragment_raw"].notna()
@@ -440,13 +489,19 @@ def normalize_city(city_raw: Any, district_raw: Any, address_raw: Any) -> str | 
 
 
 def parse_almaty_district(row: pd.Series) -> str | None:
-    """Identify Almaty administrative district from text, landmarks, or nearest centroid."""
+    """Identify Almaty administrative district or clean regional district (never photo counts/addresses)."""
     if row["city"] != "Алматы":
         raw_d = row.get("district_raw")
-        if pd.isna(raw_d) or str(raw_d).strip() == "":
-            return "Other District"
-        clean_d = str(raw_d).split("|")[0].strip()
-        return clean_d[:45] if len(clean_d) > 45 else clean_d
+        if pd.notna(raw_d) and str(raw_d).strip():
+            clean_d = str(raw_d).split("|")[0].strip()
+            if not re.search(r"^\d+\s*фото|комнатн|квартир|ул\.|пр\.", clean_d, re.IGNORECASE):
+                return clean_d[:45]
+        # Extract official regional district from address/params text (e.g., Astana/Karaganda/Shymkent)
+        hay_reg = " ".join(str(row.get(c) or "") for c in ("address_clean", "params_clean", "title_raw")).lower()
+        for key, std_d in NON_ALMATY_DISTRICTS.items():
+            if key in hay_reg:
+                return std_d
+        return "Other District"
 
     haystack = " ".join(
         str(row.get(c) or "") for c in ("district_raw", "address_raw", "title_raw", "params_raw")
@@ -546,20 +601,9 @@ def run_pipeline() -> None:
         df["address_raw"].fillna("").str.contains(PHONE_REGEX).sum()
         + df["params_raw"].fillna("").str.contains(PHONE_REGEX).sum()
     )
-    df["address_clean"] = (
-        df["address_raw"]
-        .fillna("")
-        .astype(str)
-        .str.replace(PHONE_REGEX, "[REDACTED]", regex=True)
-        .str.replace(DOOR_NUM_REGEX, "", regex=True)
-        .str.strip(" ,|")
-    )
-    df["params_clean"] = (
-        df["params_raw"]
-        .fillna("")
-        .astype(str)
-        .str.replace(PHONE_REGEX, "[REDACTED]", regex=True)
-    )
+    df["address_clean"] = df["address_raw"].apply(lambda x: scrub_pii_text(x, strip_houses=True))
+    df["title_raw"] = df["title_raw"].apply(lambda x: scrub_pii_text(x, strip_houses=True))
+    df["params_clean"] = df["params_raw"].apply(lambda x: scrub_pii_text(x, strip_houses=False))
     df = df.drop(columns=["raw_seller_name", "phone_fragment_raw", "house_num_raw"])
     total_pii_scrubbed = pii_seller + pii_phone + pii_house + text_phones
     log_step(
@@ -612,30 +656,35 @@ def run_pipeline() -> None:
         + " "
         + df["complex_raw"].fillna("").astype(str)
     ).str.lower()
+    addr_low = df["address_clean"].fillna("").str.lower()
     # Scrub residual phone/door fragments AND every digit/currency token from nlp_text_clean:
     # kn.kz descriptions embed the asking price (187/187 rows), which would leak the target into TF-IDF.
     df["nlp_text_clean"] = (
         combined_text.str.replace(PHONE_REGEX, " ", regex=True)
         .str.replace(r"\d+", " ", regex=True)
-        .str.replace(r"₸|тенге|тг\b|руб\w*|kzt", " ", regex=True)
+        .str.replace(r"₸|тенге|тг\b|\bруб(?:\.|л[яейю]*)\b|\bkzt\b", " ", regex=True)
         .str.replace(r"[^\w\sа-яёәіңғүұқөһ²\-]", " ", regex=True)
         .str.replace(r"\s+", " ", regex=True)
         .str.strip()
         .str.slice(0, 450)
     )
+    # Fixed Russian spelling 'меблирован' (was 'мебелирован') + negative override for 'без мебели / пустая'
+    furn_neg = combined_text.str.contains(r"без\s+мебел|пустая", regex=True)
+    furn_pos = combined_text.str.contains(r"мебл[ие]рован|мебел[ьи]|с мебелью", regex=True)
     df["is_furnished"] = np.where(
         df["without_furniture_raw"].notna(),
         ~df["without_furniture_raw"].astype(str).str.lower().isin(["true", "1"]),
-        combined_text.str.contains(r"мебелирован|мебель", regex=True),
+        furn_pos & ~furn_neg,
     )
     df["has_internet"] = combined_text.str.contains(r"интернет|wi-fi|wifi", regex=True)
     df["has_ac"] = combined_text.str.contains(r"кондиционер", regex=True)
+    stud_neg = combined_text.str.contains(r"не\s+студент|без\s+студент|кроме\s+студент|студентам\s+не|студенты\s+и\s+без", regex=True)
     df["for_students_flag"] = np.where(
         df["for_students_raw"].notna(),
         df["for_students_raw"].astype(str).str.lower().isin(["true", "1"]),
-        combined_text.str.contains(r"студент", regex=True),
+        combined_text.str.contains(r"студент", regex=True) & ~stud_neg,
     )
-    # NLP renovation & housing-class features (targets Error Analysis top residual group)
+    # NLP renovation & housing-class features
     lux_re = r"евроремонт|дизайнерск|эксклюзив|премиум|бизнес[\s\-]?класс|элитн|люкс|авторск|после ремонта|новый ремонт|свежий ремонт"
     good_re = r"состояние:\s*хорошее|хорошем состоянии|отличн|уютн|современн"
     old_re = r"состояние:\s*среднее|требует ремонта|чернов|старый фонд|общежити|без ремонта|бабушкин"
@@ -648,9 +697,11 @@ def run_pipeline() -> None:
         ["luxury_euro", "average_old", "good"],
         default="unknown",
     )
+    jk_pat = r"\bжк\b|жилой комплекс|apartments|residence"
     df["is_residential_complex"] = (
         df["complex_raw"].notna()
-        | combined_text.str.contains(r"\bжк\b|жилой комплекс|apartments|residence", regex=True)
+        | combined_text.str.contains(jk_pat, regex=True)
+        | addr_low.str.contains(jk_pat, regex=True)
     )
     df["has_parking_or_security"] = combined_text.str.contains(
         r"паркинг|охрана|видеонаблюден|консьерж|закрытый двор", regex=True
@@ -666,7 +717,7 @@ def run_pipeline() -> None:
     df["utilities_included_flag"] = np.where(
         df["utilities_renter_raw"].notna(),
         df["utilities_renter_raw"].astype(str).str.lower().isin(["false", "0"]),
-        combined_text.str.contains(r"коммунальн\w*\s+включ|все включено|без ком\.?\s*услуг", regex=True),
+        combined_text.str.contains(r"коммунальн\w*\s+включ|все включено|ком\.?\s*услуги\s+включ", regex=True),
     )
     ceil_match = df["params_clean"].str.extract(r"потолки:\s*(\d[.,]\d)", expand=False)
     df["ceiling_height_m"] = pd.to_numeric(ceil_match.str.replace(",", "."), errors="coerce")
@@ -677,17 +728,18 @@ def run_pipeline() -> None:
     ]
     log_step(4, "Regex & Type Parsing", "Cast price, rooms, area, floors, year_built, dates, amenities, and city", len(df), len(df), len(df))
 
-    # Step 5: Filter missing core attributes and unrealistic outliers
+    # Step 5: Filter missing core attributes and unrealistic outliers (incl. obvious price/m2 typos like 50k for 68m2)
     before = len(df)
     valid_mask = (
         df["price_kzt"].between(50_000, 2_500_000)
         & df["area_m2"].between(12.0, 350.0)
+        & ((df["price_kzt"] / df["area_m2"]) >= 1_500.0)
         & df["rooms"].between(1, 6)
         & df["city"].isin(CITY_CENTROIDS.keys())
     )
     df = df.loc[valid_mask].copy()
     df["rooms"] = df["rooms"].astype(int)
-    log_step(5, "Missing & Outlier Filtering", "Keep 50k<=price<=2.5M KZT, 12<=area<=350 m2, 1<=rooms<=6, valid KZ university cities", before, before - len(df), len(df))
+    log_step(5, "Missing & Outlier Filtering", "Keep 50k<=price<=2.5M KZT, price/m2>=1,500 KZT, 12<=area<=350 m2, 1<=rooms<=6, valid KZ cities", before, before - len(df), len(df))
 
     # Step 6: Standardize districts & geocode missing coords (kn.kz)
     df["coord_precision"] = np.where(
@@ -797,13 +849,13 @@ def run_pipeline() -> None:
         df["est_walk_metro_min"] = np.nan
         df["commute_source"] = np.nan
 
-    # No silent Haversine back-fill: only exact-GPS pins that were really routed keep OSRM values.
+    # No silent Haversine back-fill: only exact-GPS pins genuinely routed by OSRM API keep OSRM values.
     is_exact = df["coord_precision"] == "exact_gps"
-    routed = is_exact & df["osrm_drive_uni_min"].notna()
+    routed = is_exact & (df["commute_source"] == "osrm_api") & df["osrm_drive_uni_min"].notna()
     for _c in ["osrm_drive_uni_min", "osrm_road_uni_km", "osrm_drive_metro_min", "osrm_road_metro_km", "est_walk_metro_min"]:
         df.loc[~routed, _c] = np.nan
     df["commute_source"] = np.where(
-        routed, "osrm_api", np.where(~is_exact, "not_routed_district_centroid", "not_routed_missing_cache")
+        routed, "osrm_api", np.where(~is_exact, "not_routed_district_centroid", "not_routed_osrm_unavailable")
     )
     df["road_circuity_ratio"] = np.round(
         df["osrm_road_uni_km"] / np.maximum(df["dist_nearest_uni_km"], 0.1), 2
@@ -811,7 +863,7 @@ def run_pipeline() -> None:
     df = df.drop(columns=["lat_r", "lon_r"])
     is_alm = df["city"] == "Алматы"
 
-    # Step 9: Derived affordability & Total Cost of Living.
+    # Step 9: Derived affordability & Total Cost of Living (ALMATY ONLY — NaN outside Almaty to avoid applying AlTS/ONAY! to other cities).
     # Primary-source verified rates (checked directly in browser):
     #   - Almaty student ONAY! monthly pass: 4,200 KZT (https://onay.kz/#/cards, 'Карта Студент'); NaN outside Almaty.
     #   - Almaty Dec 2026 residential heating without heat meters (ex-VAT): 338.19 KZT/m2
@@ -825,16 +877,24 @@ def run_pipeline() -> None:
     df["cost_2_roommates_kzt"] = np.round(df["price_kzt"] / 2.0, 0)
     df["cost_3_roommates_kzt"] = np.where(df["rooms"] >= 2, np.round(df["price_kzt"] / 3.0, 0), np.nan)
     df["est_utilities_winter_kzt"] = np.where(
-        df["utilities_included_flag"].astype(bool),
-        0.0,
-        np.round(9_000.0 + ALTS_DEC2026_HEATING_KZT_M2 * df["area_m2"], 0),
+        ~is_alm,
+        np.nan,
+        np.where(
+            df["utilities_included_flag"].astype(bool),
+            0.0,
+            np.round(9_000.0 + ALTS_DEC2026_HEATING_KZT_M2 * df["area_m2"], 0),
+        ),
     )
     df["est_utilities_summer_kzt"] = np.where(
-        df["utilities_included_flag"].astype(bool),
-        0.0,
-        np.round(9_000.0 + 80.0 * df["area_m2"], 0),
+        ~is_alm,
+        np.nan,
+        np.where(
+            df["utilities_included_flag"].astype(bool),
+            0.0,
+            np.round(9_000.0 + 80.0 * df["area_m2"], 0),
+        ),
     )
-    df["student_transit_pass_kzt"] = np.where(is_alm, STUDENT_PASS_KZT_ALMATY, np.nan)  # no invented value outside Almaty
+    df["student_transit_pass_kzt"] = np.where(is_alm, STUDENT_PASS_KZT_ALMATY, np.nan)
     df["total_monthly_solo_winter_kzt"] = np.round(
         df["price_kzt"] + df["est_utilities_winter_kzt"] + df["student_transit_pass_kzt"], 0
     )
@@ -846,7 +906,11 @@ def run_pipeline() -> None:
         np.round((df["price_kzt"] + df["est_utilities_winter_kzt"]) / 3.0 + df["student_transit_pass_kzt"], 0),
         np.nan,
     )
-    df["est_movein_cost_solo_kzt"] = np.round(df["price_kzt"] * 2.0 + df["est_utilities_winter_kzt"], 0)
+    df["est_movein_cost_solo_kzt"] = np.where(
+        is_alm,
+        np.round(df["price_kzt"] * 2.0 + df["est_utilities_winter_kzt"], 0),
+        np.nan,
+    )
     df["affordability_tier"] = pd.cut(
         df["price_kzt"],
         bins=[0, 120_000, 200_000, 350_000, 10_000_000],
@@ -959,13 +1023,13 @@ def run_pipeline() -> None:
         ("cost_per_room_kzt", "float64", "KZT/month", "Derived", "Monthly rent divided by room count"),
         ("cost_2_roommates_kzt", "float64", "KZT/month", "Derived", "Monthly rent split equally between 2 roommates"),
         ("cost_3_roommates_kzt", "float64", "KZT/month", "Derived", "Monthly rent split between 3 roommates (for >=2-room flats)"),
-        ("est_utilities_winter_kzt", "float64", "KZT/month", "AlTS Order 108-OD + Assumption", "Dec 2026 AlTS heating (338.19 KZT/m2 ex-VAT, non-metered) + ASSUMED 9,000 KZT base (sensitivity-tested); 0 if included"),
-        ("est_utilities_summer_kzt", "float64", "KZT/month", "Assumption (not official)", "ASSUMED non-heating utilities: 9,000 KZT fixed + 80 KZT/m2; 0 if included in rent"),
+        ("est_utilities_winter_kzt", "float64", "KZT/month", "AlTS Order 108-OD + Assumption", "Almaty only (NaN elsewhere): Dec 2026 AlTS heating (338.19 KZT/m2 ex-VAT) + ASSUMED 9,000 KZT base; 0 if included"),
+        ("est_utilities_summer_kzt", "float64", "KZT/month", "Assumption (not official)", "Almaty only (NaN elsewhere): ASSUMED non-heating utilities (9,000 KZT + 80 KZT/m2); 0 if included"),
         ("student_transit_pass_kzt", "float64", "KZT/month", "Official ONAY! (onay.kz)", "Verified student monthly transit pass (4,200 KZT Almaty via onay.kz/#/cards; NaN outside Almaty)"),
-        ("total_monthly_solo_winter_kzt", "float64", "KZT/month", "Derived (Total Cost)", "Solo rent + ASSUMED winter utilities + student transit pass (Almaty only)"),
-        ("total_monthly_2rm_winter_kzt", "float64", "KZT/month", "Derived (Total Cost)", "Per-student monthly total cost with 2 roommates (winter utilities + ONAY!)"),
-        ("total_monthly_3rm_winter_kzt", "float64", "KZT/month", "Derived (Total Cost)", "Per-student monthly total cost with 3 roommates (>=2R, winter utilities + ONAY!)"),
-        ("est_movein_cost_solo_kzt", "float64", "KZT", "Derived (Move-in)", "Estimated first-month move-in outlay (1st month + 100% deposit + utilities)"),
+        ("total_monthly_solo_winter_kzt", "float64", "KZT/month", "Derived (Total Cost)", "Almaty only: solo rent + winter utilities + student ONAY! pass (NaN outside Almaty)"),
+        ("total_monthly_2rm_winter_kzt", "float64", "KZT/month", "Derived (Total Cost)", "Almaty only: per-student total cost with 2 roommates (winter utilities + ONAY!; NaN outside Almaty)"),
+        ("total_monthly_3rm_winter_kzt", "float64", "KZT/month", "Derived (Total Cost)", "Almaty only: per-student total cost with 3 roommates (>=2R, winter utilities + ONAY!; NaN outside Almaty)"),
+        ("est_movein_cost_solo_kzt", "float64", "KZT", "Derived (Move-in)", "Almaty only: estimated move-in outlay assuming 100% deposit (1st month + deposit + utilities; NaN outside Almaty)"),
         ("affordability_tier", "string", "-", "Derived", "Flat monthly rent tier (Budget / Moderate / Mid-Market / Premium)"),
         ("renovation_tier", "string", "-", "NLP / Regex", "Parsed renovation quality (luxury_euro / good / average_old / unknown)"),
         ("is_residential_complex", "bool", "-", "NLP / Scraping", "True if apartment is in a named residential complex (ЖК)"),

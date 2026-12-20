@@ -886,8 +886,9 @@ diff_base_hgb = np.mean(ae_base[boot_idx] - ae_hgb[boot_idx], axis=1)
 diff_ridge_hgb = np.mean(ae_ridge[boot_idx] - ae_hgb[boot_idx], axis=1)
 ci_base_hgb = (float(np.percentile(diff_base_hgb, 2.5)), float(np.percentile(diff_base_hgb, 97.5)))
 ci_ridge_hgb = (float(np.percentile(diff_ridge_hgb, 2.5)), float(np.percentile(diff_ridge_hgb, 97.5)))
+ridge_ci_note = "marginally significant (excludes 0)" if ci_ridge_hgb[0] > 0 else "overlaps 0 -> comparable within noise"
 print(f"Paired Bootstrap Test MAE(Baseline - HGB): {np.mean(ae_base - ae_hgb):+,.0f} KZT | 95% CI: [{ci_base_hgb[0]:+,.0f}, {ci_base_hgb[1]:+,.0f}] (significant)")
-print(f"Paired Bootstrap Test MAE(Ridge - HGB)   : {np.mean(ae_ridge - ae_hgb):+,.0f} KZT | 95% CI: [{ci_ridge_hgb[0]:+,.0f}, {ci_ridge_hgb[1]:+,.0f}] (overlaps 0 -> comparable within noise)")
+print(f"Paired Bootstrap Test MAE(Ridge - HGB)   : {np.mean(ae_ridge - ae_hgb):+,.0f} KZT | 95% CI: [{ci_ridge_hgb[0]:+,.0f}, {ci_ridge_hgb[1]:+,.0f}] ({ridge_ci_note})")
 
 # Chart 8: Model Actual vs Predicted + Train Permutation Feature Importance (X_test strictly locked)
 best_pred = pred_hgb if "HistGradient" in best_name else (pred_ridge if "Ridge" in best_name else pred_ols)
@@ -923,8 +924,9 @@ base_mae = float(results_df.loc[results_df["Model"].str.startswith("1."), "MAE (
 best_row = results_df.loc[results_df["Model"] == best_name].iloc[0]
 print(
     f"Finding 8: Selected on 5-fold train CV, {best_name} achieves held-out test MAE = {best_row['MAE (KZT)']:,.0f} KZT "
-    f"(R² = {best_row['R2']:.3f}), significantly beating the baseline ({base_mae:,.0f} KZT, 95% CI [{ci_base_hgb[0]:,.0f}, {ci_base_hgb[1]:,.0f}]), "
-    f"while its gain over Ridge ({results_df.loc[results_df['Model'].str.startswith('3.'), 'MAE (KZT)'].iloc[0]:,.0f} KZT) falls within 95% bootstrap noise."
+    f"(MAPE = {best_row['MAPE (%)']:.1f}%, R² = {best_row['R2']:.3f}), significantly beating the baseline ({base_mae:,.0f} KZT, 95% CI [{ci_base_hgb[0]:,.0f}, {ci_base_hgb[1]:,.0f}]). "
+    f"Against Ridge ({results_df.loc[results_df['Model'].str.startswith('3.'), 'MAE (KZT)'].iloc[0]:,.0f} KZT), the MAE gap is {ridge_ci_note} "
+    f"(note: Ridge achieves higher R²/lower RMSE because log1p tree predictions under-predict the extreme luxury tail via Jensen's inequality, while HGB is tighter on median/percentage errors in the student segment)."
 )
 """
         )
@@ -965,7 +967,7 @@ display(top20_err[["error_group", "city", "district", "rooms", "area_m2", "price
 
 These extensions test hypotheses raised by Section 7's Error Analysis. **They are exploratory: each one is reported with its uncertainty, and where the effect is not statistically distinguishable from zero we say so.**
 1. **Road Commute (OSRM Routing API, free-flow driving, no traffic):** Street-network distance/time (`osrm_road_uni_km`, `osrm_drive_uni_min`) for **exact-GPS listings only**; district-centroid rows (≈16%) are *not* routed because a centroid is not the flat's location. `est_walk_metro_min` is only a proxy (car-road distance ÷ 4.8 km/h).
-2. **Total Cost of Living (ASSUMPTIONS + sensitivity):** winter utilities are an **assumption** (`9,000 KZT` fixed + `315 KZT/m²` heating; `0` if included) tested against a low and a high scenario; the Almaty student ONAY! pass (`4,200 KZT`) is used for Almaty only. First-month move-in outlay assumes a 100% deposit.
+2. **Total Cost of Living (Almaty Only — Primary Tariffs + Sensitivity):** combines verified AlTS Dec 2026 non-metered heating (`338.19 KZT/m²` ex-VAT, Order No. 108-OD, `alts.kz/tarify/`), an **assumed** fixed utilities base (`9,000 KZT/month`, sensitivity-tested across Nov 2026–Jan 2027), and the verified Almaty student ONAY! pass (`4,200 KZT/month`, `onay.kz/#/cards`); all cost columns are `NaN` outside Almaty. First-month move-in outlay assumes a 100% deposit.
 3. **Renovation / ЖК text features:** regex renovation tiers, ЖК, parking/security flags and TF-IDF+SVD on `nlp_text_clean` (**all digits and currency tokens removed** because kn.kz descriptions contained the asking price). Whether they help is tested with an ablation under repeated CV, not assumed.
 4. **Spatial checks (`GroupKFold` by K-Means cluster, `Moran's I`, `Quantile Regression Q25/Q50/Q75`):** exploratory diagnostics; see the caveats printed next to each result.
 5. **Longitudinal panel infrastructure (`listing_snapshots`):** storage only; no Time-on-Market result exists yet.
@@ -1294,6 +1296,7 @@ axes[0].plot(xs, q50_pred[ord_sub]/1000.0, color="#1f77b4", lw=1.6, label="Predi
 axes[0].scatter(xs, y_test[ord_sub]/1000.0, color="#d62728", s=12, alpha=0.65, label="Actual Held-Out Rent")
 axes[0].set_xlabel("Held-Out Test Apartments (sorted by predicted median rent)")
 axes[0].set_ylabel("Monthly Rent (thousand KZT)")
+axes[0].set_ylim(0, 820)
 axes[0].set_title("Quantile Regression: Conditional [Q25, Q75] Rent Intervals")
 axes[0].legend(loc="upper left", fontsize=8.2)
 
@@ -1350,9 +1353,13 @@ def recommend_for_student(
     )[:, 0].round(2)
     cand["your_rent_kzt"] = (cand["price_kzt"] / roommates).round(0)
     cand["your_total_winter_kzt"] = ((cand["price_kzt"] + cand["est_utilities_winter_kzt"]) / roommates + cand["student_transit_pass_kzt"]).round(0)
+    cand["osrm_drive_nearest_uni_min"] = cand["osrm_drive_uni_min"]
     cost_col = "your_total_winter_kzt" if include_winter_total else "your_rent_kzt"
     filt = cand[(cand["dist_to_target_km"] <= max_dist_km) & (cand[cost_col] <= budget_per_person_kzt) & (cand["rooms"] >= min(roommates, 2))]
-    cols = ["city", "district", "rooms", "area_m2", "price_kzt", "your_rent_kzt", "your_total_winter_kzt", "dist_to_target_km", "osrm_drive_uni_min", "renovation_tier", "title"]
+    cols = ["city", "district", "rooms", "area_m2", "price_kzt", "your_rent_kzt"]
+    if "Алматы" in u_city:
+        cols.append("your_total_winter_kzt")
+    cols += ["dist_to_target_km", "nearest_uni_short", "osrm_drive_nearest_uni_min", "renovation_tier", "title"]
     return filt.sort_values(["dist_to_target_km", cost_col])[cols].head(5)
 
 print("\\nLive Demo Example 1 — KazNU, 120,000 KZT/person with 2 roommates (<= 5 km):")

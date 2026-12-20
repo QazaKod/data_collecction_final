@@ -143,12 +143,10 @@ def collect_osrm_commutes(force: bool = False) -> pd.DataFrame:
                 src_flag = "osrm_api"
                 api_ok += 1
             else:
-                ulat, ulon = uni_lookup.get(u_short, almaty_uni_pts[0])
-                h_km = haversine_km(lat, lon, ulat, ulon)
-                road_u_km = round(h_km * 1.32, 3)
-                drive_u_min = round(road_u_km / 28.0 * 60.0, 2)
-                fastest_uni, fastest_uni_min = u_short, drive_u_min
-                src_flag = "haversine_fallback"
+                road_u_km = np.nan
+                drive_u_min = np.nan
+                fastest_uni, fastest_uni_min = u_short, np.nan
+                src_flag = "osrm_failed"
                 fallback_n += 1
 
             # Nearest metro by road duration
@@ -162,16 +160,15 @@ def collect_osrm_commutes(force: bool = False) -> pd.DataFrame:
                     mj, msec, mdist = min(valid_m, key=lambda x: x[1])
                     drive_m_min = round(float(msec) / 60.0, 2)
                     road_m_km = round(float(mdist) / 1000.0, 3)
-                    walk_m_min = round(road_m_km / 4.8 * 60.0, 1)  # 4.8 km/h average walking speed
+                    walk_m_min = round(road_m_km / 4.8 * 60.0, 1)  # proxy: car road / 4.8 km/h
                 else:
                     drive_m_min = np.nan
                     road_m_km = np.nan
                     walk_m_min = np.nan
             else:
-                dists_h = [haversine_km(lat, lon, mlat, mlon) for mlat, mlon in metro_pts]
-                road_m_km = round(min(dists_h) * 1.30, 3)
-                drive_m_min = round(road_m_km / 28.0 * 60.0, 2)
-                walk_m_min = round(road_m_km / 4.8 * 60.0, 1)
+                drive_m_min = np.nan
+                road_m_km = np.nan
+                walk_m_min = np.nan
 
             records.append(
                 {
@@ -210,10 +207,9 @@ def collect_osrm_commutes(force: bool = False) -> pd.DataFrame:
                     src_flag = "osrm_api"
                     api_ok += 1
                 else:
-                    h_km = haversine_km(lat, lon, u_pt[0], u_pt[1]) if u_pt else 5.0
-                    road_u_km = round(h_km * 1.32, 3)
-                    drive_u_min = round(road_u_km / 28.0 * 60.0, 2)
-                    src_flag = "haversine_fallback"
+                    road_u_km = np.nan
+                    drive_u_min = np.nan
+                    src_flag = "osrm_failed"
                     fallback_n += 1
 
                 records.append(

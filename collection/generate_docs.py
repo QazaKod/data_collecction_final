@@ -306,6 +306,8 @@ def build_report(m: dict[str, Any], audit_df: pd.DataFrame, dd_df: pd.DataFrame)
         "Figure 5: Almaty District x Room Count pivot heatmap of median monthly rent (thousand KZT). Finding: Splitting a 2- or 3-room apartment in Auezovskiy or Almalinskiy reduces per-student cost far below a solo 1-room flat.",
     )
 
+    if pdf.get_y() > 220:
+        pdf.add_page()
     pdf.sub_title("4.2 Campus-Level Catchments, Bargains & Student Budget Scenarios")
     camp_rows = [
         [c["nearest_uni_short"], str(int(c["n_nearby"])), f"{c['median_rent_kzt']:,.0f}", f"{c['median_m2_kzt']:,.0f}", f"{c['solo_under_180k_pct']:.1f}%", f"{c['shared2_under_110k_pct']:.1f}%"]
@@ -358,13 +360,17 @@ def build_report(m: dict[str, Any], audit_df: pd.DataFrame, dd_df: pd.DataFrame)
     ridge_mod = next(r for r in m["model_results"] if r["Model"].startswith("3."))
     ci_bh = m["boot_base_hgb_ci"]
     ci_rh = m["boot_ridge_hgb_ci"]
+    if ci_rh[0] > 0:
+        ridge_cmp_txt = f"95% CI [{ci_rh[0]:+,.0f}, {ci_rh[1]:+,.0f}] KZT) marginally excludes zero (statistically significant at alpha=0.05)"
+    else:
+        ridge_cmp_txt = f"95% CI [{ci_rh[0]:+,.0f}, {ci_rh[1]:+,.0f}] KZT) crosses zero and is therefore statistically comparable within test-set noise"
     pdf.body_p(
         f"Using a city-stratified 80/20 split (Train = {m['train_n']:,}, Held-Out Test = {m['test_n']:,}), we predict monthly rent "
         f"(price_kzt) from area_m2, rooms, dist_nearest_uni_km, floor_ratio, amenities (is_furnished, has_internet, has_ac), city, district, and source. "
         f"Crucially, model selection was locked strictly using 5-fold cross-validation on X_train ({m['cv_winner']}), without peeking at X_test. "
         f"On the locked 20% test set, {best_mod['Model']} beats the median baseline decisively (paired bootstrap 95% CI for MAE reduction: "
-        f"[{ci_bh[0]:+,.0f}, {ci_bh[1]:+,.0f}] KZT), whereas its margin over Ridge ({ridge_mod['MAE (KZT)']:,.0f} vs {best_mod['MAE (KZT)']:,.0f} KZT; "
-        f"95% CI [{ci_rh[0]:+,.0f}, {ci_rh[1]:+,.0f}] KZT) crosses zero and is therefore statistically comparable within test-set noise."
+        f"[{ci_bh[0]:+,.0f}, {ci_bh[1]:+,.0f}] KZT), while its MAE margin over Ridge ({ridge_mod['MAE (KZT)']:,.0f} vs {best_mod['MAE (KZT)']:,.0f} KZT; "
+        f"{ridge_cmp_txt}. Note that Ridge achieves lower RMSE/higher R² because log1p tree predictions under-predict the extreme luxury right tail (Jensen's inequality), whereas HGB minimizes median/percentage errors (MAE/MAPE) in the student rental range."
     )
     mod_rows = [
         [r["Model"], f"{r['Train 5-Fold CV MAE (KZT)']:,.0f} ± {r['CV Std (KZT)']:,.0f}", f"{r['MAE (KZT)']:,.0f}", f"{r['RMSE (KZT)']:,.0f}", f"{r['MAPE (%)']:.1f}%", f"{r['R2']:.3f}"]
@@ -387,10 +393,10 @@ def build_report(m: dict[str, Any], audit_df: pd.DataFrame, dd_df: pd.DataFrame)
         f"district fixed effects are included—because central districts (Bostandykskiy, Medeuskiy, Almalinskiy) are strongly collinear with campus proximity."
     )
     ols_rows = [
-        [str(r["Term"]).replace("C(district)[T.", "District: ").replace("]", "").replace("is_furnished[T.True]", "is_furnished"), f"{r['Coef (KZT)']:+,.0f}", f"{r['Std Err']:,.0f}", f"{r['p-value']:.4f}"]
+        [str(r["Term"]).replace("is_furnished[T.True]", "is_furnished").replace("C(district)[T.", "District: ").replace("]", ""), f"{r['Coef (KZT)']:+,.0f}", f"{r['Std Err']:,.0f}", f"{r['p-value']:.4f}"]
         for r in m["alm_ols_table"]
     ]
-    draw_styled_table(pdf, ["Almaty OLS Term", "Coef (KZT)", "Std Err (KZT)", "p-value"], ols_rows, [82, 34, 34, 30], font_size=7.8)
+    draw_styled_table(pdf, ["Almaty OLS Term (ref: Алатауский)", "Coef (KZT)", "Std Err (KZT)", "p-value"], ols_rows, [82, 34, 34, 30], font_size=7.8)
 
     pdf.add_figure(
         FIG_DIR / "fig8_model_comparison_diagnostics.png",
@@ -412,9 +418,10 @@ def build_report(m: dict[str, Any], audit_df: pd.DataFrame, dd_df: pd.DataFrame)
         [18, 22, 36, 22, 27, 27, 28],
         font_size=7.8,
     )
+    grp_a_n = sum(v for k, v in m["top20_error_groups"].items() if k.startswith("Group A"))
     pdf.body_p(
-        "Most large residuals (>120k KZT) arise from unobserved interior finish quality (luxury designer renovations vs. unrenovated Soviet-era "
-        "apartments of identical floor area and district) and missing GPS coordinates on centroid-geocoded kn.kz listings."
+        f"Top-20 test residuals are dominated by large-format luxury apartments (>=100 m² or >=4 rooms) and unobserved interior renovation quality "
+        f"(designer luxury units vs. unrenovated apartments of identical area and district), with {grp_a_n}/20 cases from centroid-geocoded kn.kz listings."
     )
 
     # 5.3 Research Extensions (Exploratory — all numbers pulled from summary_metrics.json)
@@ -449,10 +456,12 @@ def build_report(m: dict[str, Any], audit_df: pd.DataFrame, dd_df: pd.DataFrame)
     pdf.add_figure(
         FIG_DIR / "fig9_commute_and_total_cost.png",
         f"Figure 9: Almaty exact-GPS street circuity via OSRM ({m['almaty_median_circuity']:.2f}x straight-line, left) and affordability shift adding AlTS Dec 2026 heating + assumed fixed base + verified 4,200 KZT ONAY! pass (right).",
+        width_mm=158.0,
     )
     pdf.add_figure(
         FIG_DIR / "fig10_research_spatial_quantile.png",
-        f"Figure 10: Quantile [Q25, Q75] prediction intervals ({m['quantile_iqr_coverage_pct']:.1f}% coverage, left) and CV comparison alongside Moran's I = {m['moran_i']:+.3f} (p < 0.001, right).",
+        f"Figure 10: Conditional Quantile [Q25, Q75] rent intervals ({m['quantile_iqr_coverage_pct']:.1f}% coverage, left) and within-Almaty Random vs. 8-cluster Spatial CV alongside Moran's I = {m['moran_i']:+.3f} ({m['moran_p_str']}, right).",
+        width_mm=158.0,
     )
 
     # 6. Ethics & Limitations
@@ -493,10 +502,10 @@ def build_report(m: dict[str, Any], audit_df: pd.DataFrame, dd_df: pd.DataFrame)
         "9. Almaty Thermal Networks (AlTS, verified directly at https://alts.kz/tarify/): DKREM Order No. 108-OD (24.09.2026) Dec 2026 non-metered heating 338.19 KZT/m² ex-VAT; Order No. 162-OD (30.11.2026) Jan 2027 448.46 KZT/m².",
     ]
     for r in refs:
-        pdf.set_font("ArialU", "", 8.3)
+        pdf.set_font("ArialU", "", 7.9)
         pdf.set_text_color(*DARK_TEXT)
-        pdf.multi_cell(0, 4.1, r)
-        pdf.ln(0.5)
+        pdf.multi_cell(0, 3.7, r)
+        pdf.ln(0.25)
 
     # Appendix: Data Dictionary
     pdf.add_page()
@@ -749,7 +758,7 @@ def build_slides(m: dict[str, Any], audit_df: pd.DataFrame) -> None:
         273,
         5.1,
         f"• OSRM & Total Cost (Verified + Sensitivity): Almaty exact-GPS street circuity = {m['almaty_median_circuity']:.2f}x (centroid rows unrouted). Adding AlTS Dec 2026 heating (338.19/m² ex-VAT) + assumed 9k base ({m['almaty_median_util_winter_kzt']/1000:.1f}k median) + verified ONAY! pass (4.2k) lifts solo median cost to {m['almaty_median_total_solo_winter_kzt']/1000:.1f}k ₸ and cuts 3-roommate eligibility from {tc_3rm['Base Rent Only (%)']:.1f}% -> {tc_3rm['Total Winter Cost (%)']:.1f}%.\n"
-        f"• Spatial Diagnostics & Quantiles: Global Moran's I = {m['moran_i']:+.3f} (p < 0.001) proves micro-neighborhood residual clustering; Quantile [Q25, Q75] achieves {m['quantile_iqr_coverage_pct']:.1f}% coverage (width {m['quantile_med_width_kzt']/1000:.1f}k ₸)."
+        f"• Spatial Diagnostics & Quantiles: Global Moran's I = {m['moran_i']:+.3f} ({m['moran_p_str']}) confirms significant micro-neighborhood clustering; within-Almaty Spatial CV = {m['spatial_cv_tab_mae_kzt']/1000:.1f}k; Quantile [Q25, Q75] coverage = {m['quantile_iqr_coverage_pct']:.1f}% (width {m['quantile_med_width_kzt']/1000:.1f}k ₸)."
     )
 
     # Slide 10: Error Analysis, Ethics & Limitations
@@ -768,7 +777,7 @@ def build_slides(m: dict[str, Any], audit_df: pd.DataFrame) -> None:
         270,
         5.9,
         "• Error Analysis & Honest Ablation: Top errors are dominated by large luxury flats (>=100 m² or >=4R); leak-free NLP+OSRM features did not yield a statistically significant MAE gain (95% CI crosses 0).\n"
-        "• Law No. 94-V Compliance: All 1,866 seller names, phones & house numbers stripped (0 residual phone leaks in text fields).\n"
+        "• Law No. 94-V Compliance: All seller names, phones & house numbers stripped across both clean_listings and raw_listings (0 residual phone/realtor leaks).\n"
         "• Data Limits: OSRM reflects free-flow driving (no traffic) for exact-GPS pins only; utilities fixed base (9k) is an assumption tested via sensitivity; longitudinal Time-on-Market requires >=2 daily snapshots.\n"
         "• AI Disclosure: Used for code scaffolding & report layout; all scraping, OSM/OSRM APIs, SQLite, models & official tariffs verified directly."
     )
