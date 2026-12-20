@@ -88,6 +88,15 @@ def test_recommend_happy_empty_and_error_states() -> None:
     d1 = r1.json()
     assert d1["eligible_count"] > 0
     assert d1["items"][0]["ml_q25_kzt"] <= d1["items"][0]["ml_fair_rent_kzt"] <= d1["items"][0]["ml_q75_kzt"]
+    assert "listing_status" in d1["items"][0]
+
+    # active_only filter must return strictly listing_status == "active"
+    r_act = client.post(
+        "/api/recommend",
+        json={"university_short": "KazNU", "budget_per_person_kzt": 150000, "roommates": 2, "max_dist_km": 6.0, "active_only": True},
+    )
+    assert r_act.status_code == 200
+    assert all(it["listing_status"] == "active" for it in r_act.json()["items"])
 
     # Happy path: KazNU with Almaty winter total
     r2 = client.post(

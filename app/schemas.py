@@ -103,6 +103,7 @@ class RecommendRequest(BaseModel):
     include_winter_total: bool = False
     furnished_only: bool = False
     exact_gps_only: bool = False
+    active_only: bool = False
     sort_by: Literal["best_value", "nearest", "cheapest"] = "best_value"
     limit: int = Field(default=25, ge=1, le=100)
 
@@ -137,6 +138,7 @@ class ListingRecommendation(BaseModel):
     ml_q75_kzt: float
     valuation_diff_pct: float
     valuation_label: Literal["underpriced", "fair", "overpriced"]
+    listing_status: str = "unchecked"
 
 
 class RecommendResponse(BaseModel):

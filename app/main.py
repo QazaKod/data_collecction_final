@@ -139,6 +139,16 @@ class AppState:
             self.listings = pd.read_sql_query("SELECT * FROM clean_listings", conn)
             self.universities = pd.read_sql_query("SELECT * FROM universities", conn)
             self.metro = pd.read_sql_query("SELECT * FROM almaty_metro", conn)
+            if "listing_status" in self.sqlite_tables:
+                st_df = pd.read_sql_query("SELECT source, external_id, status AS listing_status FROM listing_status", conn)
+                self.listings["source"] = self.listings["source"].astype(str)
+                self.listings["external_id"] = self.listings["external_id"].astype(str)
+                st_df["source"] = st_df["source"].astype(str)
+                st_df["external_id"] = st_df["external_id"].astype(str)
+                self.listings = self.listings.merge(st_df, on=["source", "external_id"], how="left")
+            if "listing_status" not in self.listings.columns:
+                self.listings["listing_status"] = "unchecked"
+            self.listings["listing_status"] = self.listings["listing_status"].fillna("unchecked")
 
         for bcol in ["is_almaty", "is_furnished", "utilities_included_flag", "is_generated"]:
             if bcol in self.listings.columns:
@@ -275,6 +285,8 @@ def recommend(req: RecommendRequest) -> RecommendResponse:
         nearby_mask &= cand["is_furnished"]
     if req.exact_gps_only:
         nearby_mask &= cand["coord_precision"] == "exact_gps"
+    if req.active_only:
+        nearby_mask &= cand["listing_status"] == "active"
     nearby = cand.loc[nearby_mask].copy()
     total_nearby = int(len(nearby))
 
@@ -364,6 +376,7 @@ def recommend(req: RecommendRequest) -> RecommendResponse:
                 ml_q75_kzt=float(r["ml_q75_kzt"]),
                 valuation_diff_pct=float(r["valuation_diff_pct"]),
                 valuation_label=r["valuation_label"],
+                listing_status=str(r.get("listing_status") or "unchecked"),
             )
         )
 

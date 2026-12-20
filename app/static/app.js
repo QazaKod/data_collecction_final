@@ -181,6 +181,13 @@
           ? `<span class="badge badge-neutral">Exact GPS</span>`
           : `<span class="badge badge-warn">Центроид</span>`;
 
+      const statusBadge =
+        item.listing_status === "active"
+          ? `<span class="badge badge-under">Активно</span>`
+          : item.listing_status === "removed"
+          ? `<span class="badge badge-removed">Снято</span>`
+          : `<span class="badge badge-neutral">Не проверено</span>`;
+
       const tr = document.createElement("tr");
       tr.innerHTML = `
         <td>
@@ -204,6 +211,7 @@
           ${metroText ? `<div class="sub-line">${metroText}</div>` : ""}
         </td>
         <td>
+          ${statusBadge}
           <span class="badge ${valCls}">${valText}</span>
           ${gpsBadge}
           ${item.is_furnished ? `<span class="badge badge-neutral">Мебель</span>` : ""}
@@ -236,6 +244,7 @@
       include_winter_total: document.getElementById("rec-winter").checked,
       furnished_only: document.getElementById("rec-furnished").checked,
       exact_gps_only: document.getElementById("rec-exact-gps").checked,
+      active_only: document.getElementById("rec-active-only").checked,
       limit: 25,
     };
 
