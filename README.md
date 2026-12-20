@@ -1,7 +1,7 @@
 # INF 304 Final Project — Topic C1: Student Housing Affordability Near Universities (Kazakhstan / Almaty)
 
 **Course:** INF 304 — Data Collection and Analysis (Fall 2026, SDU University)  
-**Student ID:** `240103057` (Arman)  
+**Team:** Niyaz Armanzhan (`240103057`), Sansyzbay Yergen (`240103075`), Myrzabaev Nurtileu (`240103059`)  
 **Topic:** **C1 — Student housing: what can a student afford near the universities?**
 
 ---

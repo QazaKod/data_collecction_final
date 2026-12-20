@@ -32,7 +32,7 @@ def build_cells() -> list[nbf.NotebookNode]:
 # INF 304 Final Project — Topic C1: Student Housing Affordability Near Universities in Kazakhstan (Almaty Focus)
 
 **Course:** INF 304 — Data Collection and Analysis (Fall 2026)  
-**Student ID:** `240103057` (Team of 3 — SDU University)  
+**Team (SDU University):** Niyaz Armanzhan (`240103057`), Sansyzbay Yergen (`240103075`), Myrzabaev Nurtileu (`240103059`)  
 **Topic:** **C1 — Student housing: what can a student afford near the universities?**
 
 ### Research Questions

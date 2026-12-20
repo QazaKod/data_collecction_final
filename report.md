@@ -1,6 +1,7 @@
 # INF 304 Final Project Report — Topic C1
 
-**Student ID:** `240103057` | **Clean Dataset Size:** `1,168` rows (`0%` generated) | **Almaty Rows:** `604`
+**Team:** Niyaz Armanzhan (`240103057`), Sansyzbay Yergen (`240103075`), Myrzabaev Nurtileu (`240103059`)  
+**Clean Dataset Size:** `1,168` rows (`0%` generated) | **Almaty Rows:** `604`
 
 ## Key Findings
 - **Almaty Median Asking Rent:** `380,000 KZT/month` (`6,566 KZT/m²`)

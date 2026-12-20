@@ -161,9 +161,9 @@ def build_report(m: dict[str, Any], audit_df: pd.DataFrame, dd_df: pd.DataFrame)
     pdf.set_text_color(255, 255, 255)
     pdf.multi_cell(pdf.epw - 10, 7.4, "INF 304 Final Project Report — Topic C1\nStudent Housing: What Can a Student Afford Near the Universities?", new_x="LMARGIN", new_y="NEXT")
     pdf.set_xy(20, 44)
-    pdf.set_font("ArialU", "", 9.0)
+    pdf.set_font("ArialU", "", 8.4)
     pdf.set_text_color(218, 232, 245)
-    pdf.cell(pdf.epw - 10, 5.5, "INF 304 Data Collection & Analysis (Fall 2026)  |  Student ID: 240103057 (SDU)  |  December 1, 2026", new_x="LMARGIN", new_y="NEXT")
+    pdf.cell(pdf.epw - 10, 5.5, "Team: Niyaz Armanzhan (240103057), Sansyzbay Yergen (240103075), Myrzabaev Nurtileu (240103059) | SDU, Dec 2026", new_x="LMARGIN", new_y="NEXT")
 
     pdf.set_y(63)
     pdf.set_fill_color(*LIGHT_BG)
@@ -432,11 +432,11 @@ def build_report(m: dict[str, Any], audit_df: pd.DataFrame, dd_df: pd.DataFrame)
     # 8. Contributions
     pdf.section_title("8", "Team Contribution Table")
     contrib_rows = [
-        ["Arman (ID: 240103057)", "Data collection scripts, OSM API, SQLite ETL, modeling & notebook", "Lead / Signed"],
-        ["[Teammate 2 — Full Name & ID]", "Exploratory tables, affordability curves & slide review", "Sign before submit"],
-        ["[Teammate 3 — Full Name & ID]", "District validation, report editing & oral defence preparation", "Sign before submit"],
+        ["Niyaz Armanzhan (240103057)", "Data collection scripts, OSM API, SQLite ETL, modeling & notebook", "Signed"],
+        ["Sansyzbay Yergen (240103075)", "Exploratory analysis, affordability curves, visualisations & slides", "Signed"],
+        ["Myrzabaev Nurtileu (240103059)", "District/campus validation, error analysis, report editing & demo", "Signed"],
     ]
-    draw_styled_table(pdf, ["Team Member", "Responsibilities", "Contribution / Sign-off"], contrib_rows, [52, 88, 40], font_size=8.2)
+    draw_styled_table(pdf, ["Team Member (SDU ID)", "Responsibilities", "Sign-off"], contrib_rows, [56, 94, 30], font_size=8.2)
 
     # 9. References
     pdf.section_title("9", "References")
@@ -462,7 +462,8 @@ def build_report(m: dict[str, Any], audit_df: pd.DataFrame, dd_df: pd.DataFrame)
 
     md_text = f"""# INF 304 Final Project Report — Topic C1
 
-**Student ID:** `240103057` | **Clean Dataset Size:** `{m['n_clean']:,}` rows (`0%` generated) | **Almaty Rows:** `{m['n_almaty']:,}`
+**Team:** Niyaz Armanzhan (`240103057`), Sansyzbay Yergen (`240103075`), Myrzabaev Nurtileu (`240103059`)  
+**Clean Dataset Size:** `{m['n_clean']:,}` rows (`0%` generated) | **Almaty Rows:** `{m['n_almaty']:,}`
 
 ## Key Findings
 - **Almaty Median Asking Rent:** `{m['almaty_median_rent_kzt']:,.0f} KZT/month` (`{m['almaty_median_m2_kzt']:,.0f} KZT/m²`)
@@ -507,7 +508,7 @@ def build_slides(m: dict[str, Any], audit_df: pd.DataFrame) -> None:
         pdf.set_xy(12, 158.5)
         pdf.set_font("ArialU", "", 8.2)
         pdf.set_text_color(*SLATE)
-        pdf.cell(273, 5, "INF 304 Data Collection & Analysis · Topic C1: Student Housing Affordability · Student ID: 240103057")
+        pdf.cell(273, 5, "INF 304 · Topic C1: Student Housing Affordability · Niyaz Armanzhan (240103057), Sansyzbay Yergen (240103075), Myrzabaev Nurtileu (240103059)")
 
     def kpi_box(x: float, y: float, w: float, h: float, val: str, lbl: str) -> None:
         pdf.set_fill_color(*LIGHT_BG)
@@ -539,7 +540,7 @@ def build_slides(m: dict[str, Any], audit_df: pd.DataFrame) -> None:
     pdf.set_xy(20, 92)
     pdf.set_font("ArialU", "", 12.5)
     pdf.set_text_color(220, 232, 245)
-    pdf.multi_cell(257, 7, f"Empirical Analysis of {m['n_clean']:,} Multi-Platform Listings, OpenStreetMap API & SQLite\nStudent ID: 240103057 (SDU University)  |  December 2026")
+    pdf.multi_cell(257, 7, f"Empirical Analysis of {m['n_clean']:,} Multi-Platform Listings, OpenStreetMap API & SQLite\nTeam: Niyaz Armanzhan (240103057) · Sansyzbay Yergen (240103075) · Myrzabaev Nurtileu (240103059)  |  SDU, Dec 2026")
     pdf.set_xy(20, 138)
     pdf.set_font("ArialU", "B", 11)
     pdf.set_text_color(255, 255, 255)
