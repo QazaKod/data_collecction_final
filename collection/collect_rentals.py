@@ -382,12 +382,12 @@ def scrape_kn(session: requests.Session, demo: bool = False) -> list[dict[str, A
     return all_rows
 
 
-def main(demo: bool = False) -> None:
-    """Run polite multi-platform scraping and save raw CSVs + robots audit."""
+def main(demo: bool = False, append: bool = False, skip_robots: bool = False) -> None:
+    """Run polite multi-platform scraping and save raw CSVs + live feed IDs."""
     RAW_DIR.mkdir(parents=True, exist_ok=True)
     session = get_session()
 
-    if not demo:
+    if not demo and not skip_robots:
         robots_log = audit_robots(session)
         with open(RAW_DIR / "robots_audit.json", "w", encoding="utf-8") as f:
             json.dump(robots_log, f, ensure_ascii=False, indent=2)
@@ -428,13 +428,35 @@ def main(demo: bool = False) -> None:
             print("\n[Demo warning] Live network unreachable; skipping overwrite of cached demo_sample.csv.")
         return
 
+    # Save live feed IDs for zero-request active/removed reconciliation in check_listing_status.py
+    feed_payload = {
+        "checked_at": datetime.now(timezone.utc).isoformat(),
+        "platforms": {
+            "nedvizhka.kz": sorted({str(r["external_id"]) for r in ned_rows if r.get("external_id")}),
+            "etagi.com": sorted({str(r["external_id"]) for r in etagi_rows if r.get("external_id")}),
+            "kn.kz": sorted({str(r["external_id"]) for r in kn_rows if r.get("external_id")}),
+        },
+    }
+    (RAW_DIR / "latest_feed_ids.json").write_text(
+        json.dumps(feed_payload, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+
     for fname, rows in [
         ("raw_nedvizhka.csv", ned_rows),
         ("raw_etagi.csv", etagi_rows),
         ("raw_kn.csv", kn_rows),
     ]:
+        fpath = RAW_DIR / fname
         if rows:
-            pd.DataFrame(rows).to_csv(RAW_DIR / fname, index=False, encoding="utf-8-sig")
+            new_df = pd.DataFrame(rows)
+            if append and fpath.exists():
+                old_df = pd.read_csv(fpath)
+                old_ids = set(old_df["external_id"].astype(str))
+                only_new = new_df[~new_df["external_id"].astype(str).isin(old_ids)]
+                pd.concat([old_df, only_new], ignore_index=True).to_csv(fpath, index=False, encoding="utf-8-sig")
+                print(f"  [append] {fname}: +{len(only_new):,} new unique rows (total={len(old_df) + len(only_new):,})")
+            else:
+                new_df.to_csv(fpath, index=False, encoding="utf-8-sig")
         else:
             print(f"  [Warning] 0 rows collected for {fname}; keeping previous cached file untouched.")
 
@@ -442,11 +464,13 @@ def main(demo: bool = False) -> None:
     print(f"  nedvizhka.kz : {len(ned_rows):,} raw rows -> raw_nedvizhka.csv")
     print(f"  etagi.com    : {len(etagi_rows):,} raw rows -> raw_etagi.csv")
     print(f"  kn.kz        : {len(kn_rows):,} raw rows -> raw_kn.csv")
-    print(f"  TOTAL RAW    : {len(ned_rows) + len(etagi_rows) + len(kn_rows):,} rows")
+    print(f"  TOTAL FETCHED: {len(ned_rows) + len(etagi_rows) + len(kn_rows):,} rows")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Scrape Kazakhstan rental listings politely across 3 platforms.")
     parser.add_argument("--demo", action="store_true", help="Live defence demo: scrape 1 Almaty page per site without overwriting raw files.")
+    parser.add_argument("--append", action="store_true", help="Append only new unique external_ids to existing raw_*.csv files.")
+    parser.add_argument("--skip-robots", action="store_true", help="Skip re-fetching robots.txt (use previously audited crawl delays).")
     args = parser.parse_args()
-    main(demo=args.demo)
+    main(demo=args.demo, append=args.append, skip_robots=args.skip_robots)

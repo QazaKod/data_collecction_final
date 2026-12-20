@@ -1,8 +1,8 @@
-name: Daily Longitudinal Rental Snapshot
+name: Scheduled Rental Crawler & Listing Status Check (Every 5h)
 
 on:
   schedule:
-    # Run every 5 hours (UTC) for longitudinal campus-radius (<= 10 km) snapshot tracking
+    # Run every 5 hours (UTC) for longitudinal campus-radius (<= 10 km) snapshot & liveness tracking
     - cron: "0 */5 * * *"
   workflow_dispatch:
 
@@ -25,24 +25,29 @@ jobs:
       - name: Install minimal ETL dependencies
         run: pip install requests beautifulsoup4 pandas numpy
 
-      - name: Collect polite daily rental listings
-        run: python collection/collect_rentals.py
+      - name: Collect polite rental listings (append new + record live feed IDs)
+        run: python collection/collect_rentals.py --append --skip-robots
 
       - name: Clean dataset (pass 1)
         run: python collection/clean_and_build_db.py
 
+      - name: Reconcile active/removed listing status (feed diff + 40 polite URL checks)
+        run: python collection/check_listing_status.py --from-feed --verify-urls --limit 40
+
       - name: Save dated longitudinal snapshot CSV
         run: python collection/panel_tracker.py --save
 
-      - name: Rebuild SQLite so listing_snapshots includes today's snapshot
+      - name: Rebuild SQLite with updated snapshots and listing_status
         run: python collection/clean_and_build_db.py
 
-      - name: Print updated panel metrics
-        run: python collection/panel_tracker.py
+      - name: Print updated panel metrics & 10 km campus coverage
+        run: |
+          python collection/panel_tracker.py
+          python collection/campus_coverage_check.py
 
-      - name: Commit daily snapshot CSV back to repository
+      - name: Commit updated snapshots and listing_status back to repository
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add data/snapshots/
-          git diff --staged --quiet || (git commit -m "chore: append daily rental snapshot $(date -u +%Y-%m-%d)" && git pull --rebase && git push)
+          git add data/snapshots/ data/clean/listing_status.csv
+          git diff --staged --quiet || (git commit -m "chore: 5h crawl snapshot & listing status $(date -u +%Y-%m-%dT%H:%M)" && git pull --rebase && git push)

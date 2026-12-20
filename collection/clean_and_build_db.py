@@ -1072,7 +1072,8 @@ def run_pipeline() -> None:
         subset=["snapshot_date", "source", "external_id"], keep="last"
     )
 
-    # Populate SQLite database (Method 3 — 8 relational tables)
+    # Populate SQLite database (Method 3 — relational tables incl. longitudinal snapshots & liveness status)
+    status_csv = CLEAN_DIR / "listing_status.csv"
     if DB_PATH.exists():
         DB_PATH.unlink()
     with sqlite3.connect(DB_PATH) as conn:
@@ -1084,6 +1085,8 @@ def run_pipeline() -> None:
         audit_df.to_sql("cleaning_audit", conn, index=False, if_exists="replace")
         dd_df.to_sql("data_dictionary", conn, index=False, if_exists="replace")
         snapshots_df.to_sql("listing_snapshots", conn, index=False, if_exists="replace")
+        if status_csv.exists():
+            pd.read_csv(status_csv).to_sql("listing_status", conn, index=False, if_exists="replace")
 
     print("\n=== CLEANING & SQLITE SUMMARY ===")
     print(f"Total clean rows : {len(clean_df):,} (is_generated=True count: {int(clean_df['is_generated'].sum())})")
