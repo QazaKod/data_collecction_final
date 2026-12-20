@@ -612,9 +612,12 @@ def run_pipeline() -> None:
         + " "
         + df["complex_raw"].fillna("").astype(str)
     ).str.lower()
-    # Scrub any residual phone/door fragments from nlp_text_clean
+    # Scrub residual phone/door fragments AND every digit/currency token from nlp_text_clean:
+    # kn.kz descriptions embed the asking price (187/187 rows), which would leak the target into TF-IDF.
     df["nlp_text_clean"] = (
         combined_text.str.replace(PHONE_REGEX, " ", regex=True)
+        .str.replace(r"\d+", " ", regex=True)
+        .str.replace(r"₸|тенге|тг\b|руб\w*|kzt", " ", regex=True)
         .str.replace(r"[^\w\sа-яёәіңғүұқөһ²\-]", " ", regex=True)
         .str.replace(r"\s+", " ", regex=True)
         .str.strip()
@@ -792,23 +795,31 @@ def run_pipeline() -> None:
         df["osrm_drive_metro_min"] = np.nan
         df["osrm_road_metro_km"] = np.nan
         df["est_walk_metro_min"] = np.nan
-        df["commute_source"] = "haversine_fallback"
+        df["commute_source"] = np.nan
 
-    # Fill any uncached rows with Haversine-scaled road estimate
-    miss_osrm = df["osrm_drive_uni_min"].isna()
-    if miss_osrm.any():
-        df.loc[miss_osrm, "osrm_road_uni_km"] = np.round(df.loc[miss_osrm, "dist_nearest_uni_km"] * 1.32, 3)
-        df.loc[miss_osrm, "osrm_drive_uni_min"] = np.round(df.loc[miss_osrm, "osrm_road_uni_km"] / 28.0 * 60.0, 2)
-        df.loc[miss_osrm, "commute_source"] = "haversine_fallback"
+    # No silent Haversine back-fill: only exact-GPS pins that were really routed keep OSRM values.
+    is_exact = df["coord_precision"] == "exact_gps"
+    routed = is_exact & df["osrm_drive_uni_min"].notna()
+    for _c in ["osrm_drive_uni_min", "osrm_road_uni_km", "osrm_drive_metro_min", "osrm_road_metro_km", "est_walk_metro_min"]:
+        df.loc[~routed, _c] = np.nan
+    df["commute_source"] = np.where(
+        routed, "osrm_api", np.where(~is_exact, "not_routed_district_centroid", "not_routed_missing_cache")
+    )
     df["road_circuity_ratio"] = np.round(
         df["osrm_road_uni_km"] / np.maximum(df["dist_nearest_uni_km"], 0.1), 2
     )
     df = df.drop(columns=["lat_r", "lon_r"])
     is_alm = df["city"] == "Алматы"
 
-    # Step 9: Derived student affordability & Total Cost of Living (Official 2025/2026 Tariffs)
-    # Official Almaty winter utilities (Алсеко/АлТС): ~315 KZT/m2 heating + 9,000 KZT water/elec/OSI base
-    # Official Almaty student monthly ONAY! pass (Almaty Akimat / onay.kz): 4,200 KZT/month
+    # Step 9: Derived affordability & Total Cost of Living.
+    # Primary-source verified rates (checked directly in browser):
+    #   - Almaty student ONAY! monthly pass: 4,200 KZT (https://onay.kz/#/cards, 'Карта Студент'); NaN outside Almaty.
+    #   - Almaty Dec 2026 residential heating without heat meters (ex-VAT): 338.19 KZT/m2
+    #     (AlTS Order No. 108-OD of 24.09.2026, https://alts.kz/tarify/).
+    # ASSUMPTION (not an official single tariff; sensitivity-tested in analysis.ipynb / report):
+    #   - Fixed water/electricity/OSI base = 9,000 KZT/month (tested across 6.5k-13k & Nov/Dec/Jan-2027 heating rates).
+    STUDENT_PASS_KZT_ALMATY = 4_200.0
+    ALTS_DEC2026_HEATING_KZT_M2 = 338.19
     df["price_per_m2"] = np.round(df["price_kzt"] / df["area_m2"], 1)
     df["cost_per_room_kzt"] = np.round(df["price_kzt"] / df["rooms"], 0)
     df["cost_2_roommates_kzt"] = np.round(df["price_kzt"] / 2.0, 0)
@@ -816,14 +827,14 @@ def run_pipeline() -> None:
     df["est_utilities_winter_kzt"] = np.where(
         df["utilities_included_flag"].astype(bool),
         0.0,
-        np.round(9_000.0 + 315.0 * df["area_m2"], 0),
+        np.round(9_000.0 + ALTS_DEC2026_HEATING_KZT_M2 * df["area_m2"], 0),
     )
     df["est_utilities_summer_kzt"] = np.where(
         df["utilities_included_flag"].astype(bool),
         0.0,
         np.round(9_000.0 + 80.0 * df["area_m2"], 0),
     )
-    df["student_transit_pass_kzt"] = np.where(is_alm, 4_200.0, 3_500.0)
+    df["student_transit_pass_kzt"] = np.where(is_alm, STUDENT_PASS_KZT_ALMATY, np.nan)  # no invented value outside Almaty
     df["total_monthly_solo_winter_kzt"] = np.round(
         df["price_kzt"] + df["est_utilities_winter_kzt"] + df["student_transit_pass_kzt"], 0
     )
@@ -921,7 +932,7 @@ def run_pipeline() -> None:
         ("is_almaty", "bool", "-", "Derived", "True if listing is in Almaty agglomeration"),
         ("title", "string", "-", "Web scraping", "Listing headline text"),
         ("address_clean", "string", "-", "Cleaning (PII scrubbed)", "Street/microdistrict address with door numbers and phones redacted"),
-        ("nlp_text_clean", "string", "-", "Cleaning (PII scrubbed)", "Lowercase PII-free concatenated title, params, and complex text for TF-IDF/NLP"),
+        ("nlp_text_clean", "string", "-", "Cleaning (PII scrubbed)", "Lowercase PII-free text for TF-IDF; ALL digits and currency tokens removed (price leaked into kn.kz text)"),
         ("price_kzt", "float64", "KZT/month", "Web scraping", "Monthly apartment asking rent in Kazakhstani tenge"),
         ("rooms", "int64", "rooms", "Regex / Scraping", "Number of habitable rooms (1 to 6)"),
         ("area_m2", "float64", "m²", "Web scraping", "Total floor area in square meters"),
@@ -936,22 +947,22 @@ def run_pipeline() -> None:
         ("nearest_uni_short", "string", "-", "NumPy + OSM API", "Abbreviation of geographically nearest university campus"),
         ("nearest_uni_name", "string", "-", "NumPy + OSM API", "Full name of nearest university campus"),
         ("dist_nearest_uni_km", "float64", "km", "NumPy Haversine", "Great-circle distance to nearest university campus"),
-        ("osrm_road_uni_km", "float64", "km", "OSRM Routing API", "Real road network driving distance to nearest university campus"),
-        ("osrm_drive_uni_min", "float64", "minutes", "OSRM Routing API", "Real road network driving commute time to nearest university campus"),
-        ("road_circuity_ratio", "float64", "ratio", "Derived (OSRM/Haversine)", "Road distance divided by straight-line distance (street-grid detours)"),
-        ("commute_source", "string", "-", "OSRM Routing API", "'osrm_api' (live OSRM routing) or 'haversine_fallback'"),
+        ("osrm_road_uni_km", "float64", "km", "OSRM Routing API", "OSRM driving-road distance (free-flow, no traffic) to nearest campus; exact-GPS pins only, NaN for district-centroid rows"),
+        ("osrm_drive_uni_min", "float64", "minutes", "OSRM Routing API", "OSRM free-flow driving time (no traffic) to nearest campus; exact-GPS pins only, NaN otherwise"),
+        ("road_circuity_ratio", "float64", "ratio", "Derived (OSRM/Haversine)", "OSRM road distance / straight-line distance (street-grid detours); NaN where not routed"),
+        ("commute_source", "string", "-", "OSRM Routing API", "'osrm_api' (routed) | 'not_routed_district_centroid' | 'not_routed_missing_cache' (no Haversine back-fill)"),
         ("nearest_metro", "string", "-", "NumPy + OSM API", "Nearest Almaty Metro station (12 stations incl. Kalkaman)"),
         ("dist_metro_km", "float64", "km", "NumPy Haversine", "Great-circle distance to nearest Almaty Metro station"),
-        ("osrm_road_metro_km", "float64", "km", "OSRM Routing API", "Real road distance to nearest Almaty Metro station"),
-        ("osrm_drive_metro_min", "float64", "minutes", "OSRM Routing API", "Real driving time to nearest Almaty Metro station"),
-        ("est_walk_metro_min", "float64", "minutes", "Derived (OSRM road)", "Estimated walking time to nearest Almaty Metro station at 4.8 km/h"),
+        ("osrm_road_metro_km", "float64", "km", "OSRM Routing API", "OSRM driving-road distance to nearest metro station (Almaty exact-GPS only)"),
+        ("osrm_drive_metro_min", "float64", "minutes", "OSRM Routing API", "OSRM free-flow driving time to nearest metro station (Almaty exact-GPS only)"),
+        ("est_walk_metro_min", "float64", "minutes", "Derived (OSRM road)", "PROXY: OSRM car-road distance / 4.8 km/h; not a pedestrian route"),
         ("cost_per_room_kzt", "float64", "KZT/month", "Derived", "Monthly rent divided by room count"),
         ("cost_2_roommates_kzt", "float64", "KZT/month", "Derived", "Monthly rent split equally between 2 roommates"),
         ("cost_3_roommates_kzt", "float64", "KZT/month", "Derived", "Monthly rent split between 3 roommates (for >=2-room flats)"),
-        ("est_utilities_winter_kzt", "float64", "KZT/month", "Official Alseko/AlTS", "Estimated winter utilities (315 KZT/m2 heating + 9,000 KZT base; 0 if included)"),
-        ("est_utilities_summer_kzt", "float64", "KZT/month", "Official Alseko/AlTS", "Estimated non-heating utilities (80 KZT/m2 + 9,000 KZT base; 0 if included)"),
-        ("student_transit_pass_kzt", "float64", "KZT/month", "Official ONAY! Akimat", "Official student monthly transit pass (4,200 KZT Almaty; 3,500 KZT regional)"),
-        ("total_monthly_solo_winter_kzt", "float64", "KZT/month", "Derived (Total Cost)", "Solo monthly housing + winter utilities + student ONAY! transit pass"),
+        ("est_utilities_winter_kzt", "float64", "KZT/month", "AlTS Order 108-OD + Assumption", "Dec 2026 AlTS heating (338.19 KZT/m2 ex-VAT, non-metered) + ASSUMED 9,000 KZT base (sensitivity-tested); 0 if included"),
+        ("est_utilities_summer_kzt", "float64", "KZT/month", "Assumption (not official)", "ASSUMED non-heating utilities: 9,000 KZT fixed + 80 KZT/m2; 0 if included in rent"),
+        ("student_transit_pass_kzt", "float64", "KZT/month", "Official ONAY! (onay.kz)", "Verified student monthly transit pass (4,200 KZT Almaty via onay.kz/#/cards; NaN outside Almaty)"),
+        ("total_monthly_solo_winter_kzt", "float64", "KZT/month", "Derived (Total Cost)", "Solo rent + ASSUMED winter utilities + student transit pass (Almaty only)"),
         ("total_monthly_2rm_winter_kzt", "float64", "KZT/month", "Derived (Total Cost)", "Per-student monthly total cost with 2 roommates (winter utilities + ONAY!)"),
         ("total_monthly_3rm_winter_kzt", "float64", "KZT/month", "Derived (Total Cost)", "Per-student monthly total cost with 3 roommates (>=2R, winter utilities + ONAY!)"),
         ("est_movein_cost_solo_kzt", "float64", "KZT", "Derived (Move-in)", "Estimated first-month move-in outlay (1st month + 100% deposit + utilities)"),

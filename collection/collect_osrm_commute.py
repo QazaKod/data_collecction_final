@@ -8,7 +8,7 @@ unique listing coordinate to:
   2) All 12 Almaty Metro Line 1 stations (including Kalkaman, opened Dec 1, 2026).
 
 Uses OSRM Table API (/table/v1/driving) in polite batches (<=35 origins per request,
-0.4s delay, academic User-Agent) and caches results to data/raw/osrm_commute_cache.csv
+1.05s delay, academic User-Agent) and caches results to data/raw/osrm_commute_cache.csv
 so downstream cleaning/notebook/dashboard runs work 100% offline.
 """
 from __future__ import annotations
@@ -88,14 +88,16 @@ def collect_osrm_commutes(force: bool = False) -> pd.DataFrame:
         row["short_name"]: (float(row["lat"]), float(row["lon"]))
         for _, row in unis.iterrows()
     }
-    almaty_unis = unis[unis["city"] == "Алматы"].reset_index(drop=True)
+    almaty_unis = unis[unis["city"].str.contains("Алматы")].reset_index(drop=True)  # incl. 'Алматы (Каскелен)' = SDU
     almaty_uni_pts = [(float(r["lat"]), float(r["lon"])) for _, r in almaty_unis.iterrows()]
     almaty_uni_names = almaty_unis["short_name"].tolist()
 
     metro_pts = [(float(r["lat"]), float(r["lon"])) for _, r in metro.iterrows()]
     metro_names = metro["station"].tolist()
 
-    # Deduplicate by (lat_r, lon_r, nearest_uni_short, is_almaty)
+    # Deduplicate by (lat_r, lon_r, nearest_uni_short, is_almaty).
+    # Only REAL listing pins are routed: district-centroid coordinates are not the flat's location.
+    df = df[df["coord_precision"] == "exact_gps"].copy()
     df["lat_r"] = df["lat"].round(4)
     df["lon_r"] = df["lon"].round(4)
     uniq = (
@@ -103,7 +105,7 @@ def collect_osrm_commutes(force: bool = False) -> pd.DataFrame:
         .drop_duplicates()
         .reset_index(drop=True)
     )
-    print(f"Querying OSRM Table API for {len(uniq)} unique coordinates (from {len(df)} listings)...")
+    print(f"Querying OSRM Table API for {len(uniq)} unique exact-GPS coordinates (from {len(df)} exact-GPS listings)...")
 
     records: list[dict] = []
     api_ok = 0
@@ -117,14 +119,14 @@ def collect_osrm_commutes(force: bool = False) -> pd.DataFrame:
         origins = [(float(r["lat_r"]), float(r["lon_r"])) for _, r in chunk.iterrows()]
 
         durs_u, dists_u = query_osrm_table(origins, almaty_uni_pts)
-        time.sleep(0.35)
+        time.sleep(1.05)
         durs_m, dists_m = query_osrm_table(origins, metro_pts)
-        time.sleep(0.35)
+        time.sleep(1.05)
 
         for i, (_, r) in enumerate(chunk.iterrows()):
             lat, lon = float(r["lat_r"]), float(r["lon_r"])
             u_short = str(r["nearest_uni_short"])
-            u_idx = almaty_uni_names.index(u_short) if u_short in almaty_uni_names else 0
+            u_idx = almaty_uni_names.index(u_short)  # no silent fallback: unknown campus must raise
 
             # University commute (pick minimum driving time or nearest_uni_short)
             if durs_u is not None and dists_u is not None and durs_u[i][u_idx] is not None:
@@ -198,7 +200,7 @@ def collect_osrm_commutes(force: bool = False) -> pd.DataFrame:
             durs_u, dists_u = (None, None)
             if u_pt is not None:
                 durs_u, dists_u = query_osrm_table(origins, [u_pt])
-                time.sleep(0.35)
+                time.sleep(1.05)
 
             for i, (_, r) in enumerate(chunk.iterrows()):
                 lat, lon = float(r["lat_r"]), float(r["lon_r"])

@@ -762,14 +762,17 @@
     "Group D: Standard-Size Over-prediction (Unobserved Condition)": 3
   },
   "residual_phones": 0,
-  "osrm_api_pct": 100.0,
-  "almaty_median_circuity": 1.46,
-  "almaty_median_drive_uni_min": 4.2,
-  "almaty_median_walk_metro_min": 34.1,
-  "almaty_median_util_winter_kzt": 26356.0,
-  "almaty_median_total_solo_winter_kzt": 406509.0,
-  "almaty_median_total_2rm_winter_kzt": 205354.0,
-  "almaty_median_movein_solo_kzt": 783175.0,
+  "osrm_routed_n": 981,
+  "osrm_exact_n": 981,
+  "osrm_api_pct": 84.0,
+  "almaty_circ_gt3": 11,
+  "almaty_median_circuity": 1.47,
+  "almaty_median_drive_uni_min": 4.1,
+  "almaty_median_walk_metro_min": 32.4,
+  "almaty_median_util_winter_kzt": 27634.0,
+  "almaty_median_total_solo_winter_kzt": 407488.0,
+  "almaty_median_total_2rm_winter_kzt": 205844.0,
+  "almaty_median_movein_solo_kzt": 784219.0,
   "total_cost_eval": [
     {
       "Scenario": "Bachelor Stipend (52.4k)",
@@ -804,31 +807,112 @@
     {
       "Scenario": "3 Rm @ 120k/pp (>=2R)",
       "Base Rent Only (%)": 35.4,
-      "Total Winter Cost (%)": 25.3,
-      "Drop (pp)": -10.1
+      "Total Winter Cost (%)": 24.9,
+      "Drop (pp)": -10.5
+    }
+  ],
+  "total_cost_sensitivity": [
+    {
+      "Scenario": "Bachelor Stipend (52.4k)",
+      "Low (Nov 249/m2 + 6.5k)": 0.0,
+      "Base (Dec 338/m2 + 9.0k)": 0.0,
+      "High (Jan27 448/m2 + 13k)": 0.0
+    },
+    {
+      "Scenario": "Ped./Med. Stipend (84.0k)",
+      "Low (Nov 249/m2 + 6.5k)": 0.2,
+      "Base (Dec 338/m2 + 9.0k)": 0.0,
+      "High (Jan27 448/m2 + 13k)": 0.0
+    },
+    {
+      "Scenario": "Master Stipend (117.1k)",
+      "Low (Nov 249/m2 + 6.5k)": 0.5,
+      "Base (Dec 338/m2 + 9.0k)": 0.2,
+      "High (Jan27 448/m2 + 13k)": 0.2
+    },
+    {
+      "Scenario": "QyzPU + Meal (~159.0k)",
+      "Low (Nov 249/m2 + 6.5k)": 2.0,
+      "Base (Dec 338/m2 + 9.0k)": 1.8,
+      "High (Jan27 448/m2 + 13k)": 1.5
+    },
+    {
+      "Scenario": "2 Rm @ Master (117.1k/pp)",
+      "Low (Nov 249/m2 + 6.5k)": 13.6,
+      "Base (Dec 338/m2 + 9.0k)": 12.7,
+      "High (Jan27 448/m2 + 13k)": 8.9
+    },
+    {
+      "Scenario": "3 Rm @ 120k/pp (>=2R)",
+      "Low (Nov 249/m2 + 6.5k)": 26.2,
+      "Base (Dec 338/m2 + 9.0k)": 24.9,
+      "High (Jan27 448/m2 + 13k)": 23.8
     }
   ],
   "research_hgb_metrics": {
     "Model": "5. Research HGB (+NLP Renovation & OSRM)",
-    "MAE (KZT)": 84426.0,
-    "RMSE (KZT)": 167392.0,
-    "MAPE (%)": 24.6,
-    "R2": 0.68,
-    "Train 5-Fold CV MAE (KZT)": 103559.0,
-    "CV Std (KZT)": 13817.0
+    "MAE (KZT)": 83674.0,
+    "RMSE (KZT)": 166927.0,
+    "MAPE (%)": 24.7,
+    "R2": 0.681,
+    "Train 5-Fold CV MAE (KZT)": 101732.0,
+    "CV Std (KZT)": 11579.0
   },
   "boot_tab_vs_res_hgb_ci": [
-    -3334.0,
-    6835.0
+    -2123.0,
+    7229.0
+  ],
+  "res_gain_significant": false,
+  "ablation_table": [
+    {
+      "Variant": "A. Tabular Baseline",
+      "Repeated 5x3 CV MAE (KZT)": 106116.0,
+      "Gain vs A (KZT)": 0.0,
+      "95% CI Low": 0.0,
+      "95% CI High": 0.0,
+      "Folds Better": "0/15"
+    },
+    {
+      "Variant": "B. +OSRM Exact-GPS Only",
+      "Repeated 5x3 CV MAE (KZT)": 106465.0,
+      "Gain vs A (KZT)": -349.0,
+      "95% CI Low": -2009.0,
+      "95% CI High": 1311.0,
+      "Folds Better": "7/15"
+    },
+    {
+      "Variant": "C. +Renovation & JK Flags",
+      "Repeated 5x3 CV MAE (KZT)": 105982.0,
+      "Gain vs A (KZT)": 135.0,
+      "95% CI Low": -966.0,
+      "95% CI High": 1235.0,
+      "Folds Better": "8/15"
+    },
+    {
+      "Variant": "D. +Digit-Stripped TF-IDF/SVD",
+      "Repeated 5x3 CV MAE (KZT)": 104824.0,
+      "Gain vs A (KZT)": 1293.0,
+      "95% CI Low": -951.0,
+      "95% CI High": 3537.0,
+      "Folds Better": "8/15"
+    },
+    {
+      "Variant": "E. Full (+OSRM +Flags +TF-IDF)",
+      "Repeated 5x3 CV MAE (KZT)": 104175.0,
+      "Gain vs A (KZT)": 1942.0,
+      "95% CI Low": -731.0,
+      "95% CI High": 4615.0,
+      "Folds Better": "9/15"
+    }
   ],
   "spatial_cv_tab_mae_kzt": 106193.0,
-  "spatial_cv_res_mae_kzt": 100839.0,
+  "spatial_cv_res_mae_kzt": 102074.0,
   "moran_i": 0.308,
   "moran_p": 0.001,
-  "quantile_q50_mae_kzt": 89001.0,
-  "quantile_q25_pinball_kzt": 30312.0,
-  "quantile_iqr_coverage_pct": 45.3,
-  "quantile_med_width_kzt": 79099.0,
+  "quantile_q50_mae_kzt": 87787.0,
+  "quantile_q25_pinball_kzt": 30581.0,
+  "quantile_iqr_coverage_pct": 40.6,
+  "quantile_med_width_kzt": 72815.0,
   "panel_snapshot_days": 1,
   "panel_snapshot_rows": 1168
 }
