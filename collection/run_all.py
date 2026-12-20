@@ -104,6 +104,9 @@ def verify_all() -> None:
     print(f"  [OK] slides.pdf: {sld_pages} pages ({(BASE_DIR / 'slides.pdf').stat().st_size:,} bytes)")
     assert 10 <= rep_pages <= 16, f"Expected report.pdf 10-16 pages, got {rep_pages}"
     assert sld_pages == 11, f"Expected slides.pdf 11 pages, got {sld_pages}"
+    assert (BASE_DIR / "models" / "rent_predictor.joblib").exists(), "Missing models/rent_predictor.joblib"
+    assert (BASE_DIR / "models" / "model_metadata.json").exists(), "Missing models/model_metadata.json"
+    print("  [OK] models/: rent_predictor.joblib & model_metadata.json verified")
 
     with open(CLEAN_DIR / "summary_metrics.json", encoding="utf-8") as f:
         m = json.load(f)
@@ -122,7 +125,10 @@ if __name__ == "__main__":
     run_step("panel_tracker.py", ["--save"])
     run_step("clean_and_build_db.py")
     run_step("build_notebook.py")
+    run_step("train_export_model.py")
     run_step("generate_docs.py")
     run_step("collect_rentals.py", ["--demo"])
     verify_all()
+    print("\n>>> Running pytest -q")
+    subprocess.run([sys.executable, "-m", "pytest", "-q"], check=True, cwd=str(BASE_DIR))
     print("\nALL PIPELINE STEPS & VERIFICATIONS PASSED!")

@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Housing Affordability Explorer — INF 304 (Topic C1)</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div>
+        <p class="eyebrow">INF 304 · DATA COLLECTION &amp; ANALYSIS · TOPIC C1</p>
+        <h1 class="brand-title">Student Housing Affordability Explorer</h1>
+        <p class="brand-sub">Team: Niyaz Armanzhan · Sansyzbay Yergen · Myrzabaev Nurtileu (SDU, Dec 2026)</p>
+      </div>
+      <div id="status-pill" class="status-pill status-loading">Загрузка API...</div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <nav class="tabs" role="tablist">
+      <button id="tab-explorer" class="tab-btn active" type="button" role="tab" aria-selected="true">
+        1. Подбор у кампуса и карта
+      </button>
+      <button id="tab-calculator" class="tab-btn" type="button" role="tab" aria-selected="false">
+        2. ML-калькулятор справедливой аренды
+      </button>
+    </nav>
+
+    <!-- TAB 1: EXPLORER & MAP -->
+    <section id="panel-explorer" class="tab-panel active">
+      <div class="card controls-card">
+        <div class="presets-row">
+          <span class="presets-label">Стипендии 2025/2026 (ПП РК № 116 / № 320):</span>
+          <div id="stipend-presets" class="presets-list"></div>
+        </div>
+
+        <form id="recommend-form" class="controls-grid">
+          <label class="field">
+            <span>Университет</span>
+            <select id="rec-uni" name="university_short"></select>
+          </label>
+
+          <label class="field">
+            <span>Бюджет / чел (₸/мес)</span>
+            <input id="rec-budget" name="budget_per_person_kzt" type="number" min="20000" max="2500000" step="5000" value="120000" />
+          </label>
+
+          <label class="field">
+            <span>Проживание</span>
+            <select id="rec-roommates" name="roommates">
+              <option value="1">Соло (1 чел)</option>
+              <option value="2" selected>2 соседа (50/50)</option>
+              <option value="3">3 соседа (&ge;2 комн.)</option>
+              <option value="4">4 соседа (&ge;2 комн.)</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>Радиус: <strong id="rec-dist-val">5.0</strong> км</span>
+            <input id="rec-dist" name="max_dist_km" type="range" min="1" max="25" step="0.5" value="5" />
+          </label>
+
+          <label class="field">
+            <span>Сортировка</span>
+            <select id="rec-sort" name="sort_by">
+              <option value="best_value" selected>Лучшая цена vs ML</option>
+              <option value="nearest">Ближе к кампусу</option>
+              <option value="cheapest">Дешевле на человека</option>
+            </select>
+          </label>
+
+          <div class="toggles-row">
+            <label class="checkbox-label">
+              <input id="rec-winter" type="checkbox" />
+              <span>Зимой с АлТС + ONAY! (только Алматы)</span>
+            </label>
+            <label class="checkbox-label">
+              <input id="rec-furnished" type="checkbox" />
+              <span>Только с мебелью</span>
+            </label>
+            <label class="checkbox-label">
+              <input id="rec-exact-gps" type="checkbox" />
+              <span>Только точный GPS</span>
+            </label>
+          </div>
+
+          <div class="actions-row">
+            <button id="rec-submit" class="btn-primary" type="submit">Подобрать квартиры</button>
+          </div>
+        </form>
+      </div>
+
+      <div id="rec-alert" class="alert hidden" role="alert"></div>
+
+      <div id="rec-kpis" class="kpi-grid hidden">
+        <div class="card kpi-card">
+          <div class="kpi-label">Подходят под бюджет</div>
+          <div id="kpi-eligible" class="kpi-value">—</div>
+          <div id="kpi-nearby" class="kpi-sub">—</div>
+        </div>
+        <div class="card kpi-card">
+          <div class="kpi-label">Доля доступного рынка</div>
+          <div id="kpi-share" class="kpi-value">—</div>
+          <div id="kpi-mode" class="kpi-sub">—</div>
+        </div>
+        <div class="card kpi-card">
+          <div class="kpi-label">Медиана на человека</div>
+          <div id="kpi-median" class="kpi-value">—</div>
+          <div id="kpi-cost-type" class="kpi-sub">—</div>
+        </div>
+        <div class="card kpi-card">
+          <div class="kpi-label">Выбранный кампус</div>
+          <div id="kpi-campus" class="kpi-value kpi-value-sm">—</div>
+          <div id="kpi-coord-src" class="kpi-sub">—</div>
+        </div>
+      </div>
+
+      <div id="rec-empty" class="card empty-state hidden">
+        <h3>Подходящих квартир не найдено</h3>
+        <p id="rec-empty-text"></p>
+      </div>
+
+      <div id="rec-results-wrap" class="results-layout hidden">
+        <div class="card map-card">
+          <div class="card-head">
+            <h2>Интерактивная карта кампуса и метро (12 станций, вкл. Калкаман)</h2>
+            <div class="legend">
+              <span><i class="dot dot-under"></i>Ниже ML (&le;-12%)</span>
+              <span><i class="dot dot-fair"></i>В рынке</span>
+              <span><i class="dot dot-over"></i>Выше ML (&ge;+15%)</span>
+              <span><i class="dot dot-metro"></i>Метро</span>
+            </div>
+          </div>
+          <div id="map" class="map-box"></div>
+          <p id="map-fallback" class="muted-note hidden">
+            Тайлы карты / Leaflet недоступны офлайн — таблица и расчёты ниже работают на 100% локально.
+          </p>
+        </div>
+
+        <div class="card table-card">
+          <div class="card-head">
+            <h2>Результаты (OOF ML-оценка без переобучения)</h2>
+            <span id="rec-count-badge" class="badge badge-neutral">0</span>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Район / адрес</th>
+                  <th>Формат</th>
+                  <th>Цена (вся)</th>
+                  <th>Ваша доля</th>
+                  <th>ML-оценка [Q25–Q75]</th>
+                  <th>До вуза / OSRM</th>
+                  <th>Метки</th>
+                </tr>
+              </thead>
+              <tbody id="rec-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: ML RENT CALCULATOR -->
+    <section id="panel-calculator" class="tab-panel">
+      <div class="calc-layout">
+        <div class="card">
+          <div class="card-head">
+            <h2>Параметры квартиры для прогноза</h2>
+          </div>
+          <form id="predict-form" class="calc-grid">
+            <label class="field">
+              <span>Город</span>
+              <select id="pred-city" name="city"></select>
+            </label>
+
+            <label class="field" id="pred-district-wrap">
+              <span>Район Алматы</span>
+              <select id="pred-district" name="district"></select>
+            </label>
+
+            <label class="field">
+              <span>Комнат</span>
+              <input id="pred-rooms" type="number" min="1" max="6" value="2" />
+            </label>
+
+            <label class="field">
+              <span>Площадь (м&sup2;)</span>
+              <input id="pred-area" type="number" min="12" max="350" step="1" value="50" />
+            </label>
+
+            <label class="field">
+              <span>До ближайшего вуза (км)</span>
+              <input id="pred-dist" type="number" min="0.1" max="30" step="0.1" value="2.0" />
+            </label>
+
+            <label class="field">
+              <span>Этаж</span>
+              <input id="pred-floor" type="number" min="1" max="40" value="3" />
+            </label>
+
+            <label class="field">
+              <span>Этажность дома</span>
+              <input id="pred-total-floors" type="number" min="1" max="45" value="9" />
+            </label>
+
+            <label class="field">
+              <span>Делить аренду на</span>
+              <select id="pred-roommates">
+                <option value="1">1 чел (соло)</option>
+                <option value="2" selected>2 чел</option>
+                <option value="3">3 чел</option>
+                <option value="4">4 чел</option>
+              </select>
+            </label>
+
+            <div class="toggles-row calc-toggles">
+              <label class="checkbox-label">
+                <input id="pred-furnished" type="checkbox" checked />
+                <span>Меблирована</span>
+              </label>
+              <label class="checkbox-label">
+                <input id="pred-internet" type="checkbox" checked />
+                <span>Интернет</span>
+              </label>
+              <label class="checkbox-label">
+                <input id="pred-ac" type="checkbox" />
+                <span>Кондиционер</span>
+              </label>
+            </div>
+
+            <div class="actions-row calc-actions">
+              <button id="pred-submit" class="btn-primary" type="submit">Рассчитать справедливую аренду</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Прогноз HistGradientBoosting (log1p)</h2>
+          </div>
+          <div id="pred-alert" class="alert hidden" role="alert"></div>
+          <div id="pred-empty" class="empty-inline">
+            Задайте параметры квартиры слева и нажмите <strong>«Рассчитать справедливую аренду»</strong>.
+          </div>
+          <div id="pred-result" class="hidden">
+            <div class="pred-hero">
+              <div class="kpi-label">Справедливая рыночная аренда</div>
+              <div id="pred-fair" class="pred-price">—</div>
+              <div id="pred-band" class="pred-band">—</div>
+            </div>
+            <div class="pred-breakdown">
+              <div class="breakdown-row">
+                <span>Аренда на человека</span>
+                <strong id="pred-pp">—</strong>
+              </div>
+              <div id="pred-almaty-rows">
+                <div class="breakdown-row">
+                  <span>Отопление АлТС (дек. 2026) + база 9 000 ₸*</span>
+                  <strong id="pred-util">—</strong>
+                </div>
+                <div class="breakdown-row">
+                  <span>Проездной ONAY! Студент (onay.kz)</span>
+                  <strong id="pred-onay">—</strong>
+                </div>
+                <div class="breakdown-row breakdown-total">
+                  <span>Итого зимой на человека</span>
+                  <strong id="pred-total-pp">—</strong>
+                </div>
+              </div>
+            </div>
+            <p id="pred-note" class="muted-note"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <p>
+        0% synthetic data · Law No. 94-V anonymized SQLite (`clean_listings` &amp; `raw_listings`) ·
+        Tariffs verified via <code>onay.kz/#/cards</code> &amp; <code>alts.kz/tarify/</code> (Dec 2026 Order No. 108-OD).
+      </p>
+    </div>
+  </footer>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>

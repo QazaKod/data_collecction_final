@@ -1,0 +1,33 @@
+{
+  "model_version": "c1-hgb-v1",
+  "trained_at_utc": "2026-12-20T13:50:16.098546+00:00",
+  "dataset_rows": 1152,
+  "almaty_rows": 603,
+  "dataset_sha256": "b193e002d7e3459b3571d77a71b7a500c8a14c67fc5ee5ee653f41651a088ef4",
+  "feature_cols": [
+    "area_m2",
+    "rooms",
+    "dist_nearest_uni_km",
+    "floor_ratio",
+    "is_furnished",
+    "has_internet",
+    "has_ac",
+    "city_grp",
+    "district_grp",
+    "source"
+  ],
+  "major_cities": [
+    "Актобе",
+    "Алматы",
+    "Астана",
+    "Караганда",
+    "Шымкент"
+  ],
+  "oof_mae_kzt": 103255.0,
+  "oof_mape_pct": 23.7,
+  "oof_r2": 0.614,
+  "oof_iqr_coverage_pct": 42.8,
+  "heldout_test_mae_kzt": 86737.0,
+  "heldout_test_mape_pct": 21.7,
+  "heldout_test_r2": 0.686
+}

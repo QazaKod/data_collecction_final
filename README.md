@@ -1,5 +1,7 @@
 # INF 304 Final Project — Topic C1: Student Housing Affordability Near Universities (Kazakhstan / Almaty)
 
+[![CI — Data Integrity, Model & API Tests](https://github.com/QazaKod/data_collecction_final/actions/workflows/ci.yml/badge.svg)](https://github.com/QazaKod/data_collecction_final/actions/workflows/ci.yml)
+
 **Course:** INF 304 — Data Collection and Analysis (Fall 2026, SDU University)  
 **Team:** Niyaz Armanzhan (`240103057`), Sansyzbay Yergen (`240103075`), Myrzabaev Nurtileu (`240103059`)  
 **Topic:** **C1 — Student housing: what can a student afford near the universities?**
@@ -16,7 +18,18 @@ Final_Project_C1_Student_Housing/
 ├── slides.pdf                       # 11-slide 16:9 widescreen defence presentation
 ├── requirements.txt                 # Python dependencies
 ├── .github/workflows/
+│   ├── ci.yml                       # Automated pytest + data-integrity CI on push/PR to main
 │   └── daily_snapshot.yml           # Scheduled daily snapshot workflow for Time-on-Market panel
+├── app/
+│   ├── schemas.py                   # Pydantic v2 data contracts & API request/response schemas
+│   ├── main.py                      # FastAPI server (/api/health, /api/meta, /api/recommend, /api/predict)
+│   └── static/                      # Interactive Campus Explorer, Leaflet map & ML calculator (5-state UI)
+├── models/
+│   ├── rent_predictor.joblib        # Serialized HGB + Q25/Q75 quantile models & 5-fold OOF valuations
+│   └── model_metadata.json          # Dataset hash, OOF metrics & locked 80/20 test metrics
+├── tests/
+│   ├── test_data_integrity.py       # Row-by-row Pydantic contract & Law No. 94-V PII tests
+│   └── test_model_and_api.py        # Model artifact, OOF & FastAPI endpoint tests
 ├── docs/
 │   ├── team_guide.md                # 10-min presentation split + Top 11 examiner Q&A
 │   └── demo_script.md               # 2-min live defence demo playbook (+ offline Plan B)
@@ -67,10 +80,16 @@ Final_Project_C1_Student_Housing/
 ```bash
 pip install -r requirements.txt
 
+# Launch interactive FastAPI + Leaflet web dashboard (http://127.0.0.1:8000)
+uvicorn app.main:app --reload
+
+# Run automated data-contract, PII, model & API test suite
+pytest -v
+
 # Live defence scraper demo (fetches 1 Almaty page per platform without overwriting raw files)
 python collection/collect_rentals.py --demo
 
-# Re-run full ETL, execute analysis.ipynb, regenerate PDFs, and run verification checks
+# Re-run full ETL, execute analysis.ipynb, export joblib model, regenerate PDFs, and run pytest
 python collection/run_all.py
 ```
 
