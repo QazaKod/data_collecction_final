@@ -13,13 +13,13 @@
 ```text
 Final_Project_C1_Student_Housing/
 ├── analysis.ipynb                   # Full executed notebook (Weeks 1–15, 0 errors, inline plots)
-├── report.pdf                       # Structured academic report (13 pages: 11 body + 2 appendix)
-├── report.md                        # Markdown summary of key empirical metrics
-├── slides.pdf                       # 11-slide 16:9 widescreen defence presentation
+├── report.pdf                       # Structured academic & production report (dynamic JSON/CSV-driven)
+├── report.md                        # Markdown summary of key empirical & production metrics
+├── slides.pdf                       # 12-slide 16:9 widescreen PM-ready defence presentation
 ├── requirements.txt                 # Python dependencies
 ├── .github/workflows/
 │   ├── ci.yml                       # Automated pytest + data-integrity CI on push/PR to main
-│   └── daily_snapshot.yml           # Scheduled daily snapshot workflow for Time-on-Market panel
+│   └── daily_snapshot.yml           # Scheduled 5-hour crawler + listing liveness workflow
 ├── app/
 │   ├── schemas.py                   # Pydantic v2 data contracts & API request/response schemas
 │   ├── main.py                      # FastAPI server (/api/health, /api/meta, /api/recommend, /api/predict)
@@ -45,15 +45,15 @@ Final_Project_C1_Student_Housing/
 ├── data/
 │   ├── raw/                         # Raw scraped CSVs, OSM JSON responses, OSRM cache, robots_audit.json, 2026 stipends
 │   ├── snapshots/                   # Daily longitudinal snapshots (snapshot_YYYY-MM-DD.csv)
-│   ├── clean/                       # listings_clean.csv (1,526 rows, 58 cols, 0% synthetic), data_dictionary.csv, audit log
-│   └── student_housing.sqlite       # Method 3: SQLite relational database (8 tables incl. listing_snapshots)
+│   ├── clean/                       # listings_clean.csv (1,526 rows, 58 cols, 0% synthetic), listing_status.csv, audit log
+│   └── student_housing.sqlite       # Method 3: SQLite relational database (9 tables incl. listing_snapshots & listing_status)
 └── figures/                         # 10 high-DPI charts (fig1..fig10)
 ```
 
 ---
 
 ## Key Empirical Highlights (Official-Source Fact-Checked)
-- **Dataset:** `2,244` raw listings → **`1,526` clean listings** (`753` in Almaty, **`0%` synthetic**, `0` residual phone/realtor PII leaks across both `clean_listings` and `raw_listings`).
+- **Dataset & Live Market Liveness:** `2,244` raw listings → **`1,526` clean listings** (`753` in Almaty, **`0%` synthetic**, `0` residual phone/realtor PII leaks across both `clean_listings` and `raw_listings`). All **`36/36` universities covered within 10 km**. Live availability audit (`collection/check_listing_status.py`): **`1,225` active (`80.3%`)**, **`265` removed (`17.4%`)**, **`36` unverified/rate-limited (`2.4%`)**.
 - **Geocoding & Metro Transparency:** `17/36` universities (`9/12` in Almaty, including **QyzPU**) and `1/12` Almaty Metro stations (**12 stations including Kalkaman opened Dec 1, 2026**, per `gov.kz`) returned directly by OSM Nominatim API; remaining coordinates verified via WGS84 reference tables (`coord_source` tracked explicitly).
 - **Almaty Median Asking Rent:** **`350,000 KZT/month`** (`6,364 KZT/m²`).
 - **Official 2025/2026 Stipend Affordability (Gov. Decrees No. 116 & No. 320, `adilet.zan.kz`):**

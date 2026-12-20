@@ -77,6 +77,7 @@ def verify_all() -> None:
             "cleaning_audit",
             "data_dictionary",
             "listing_snapshots",
+            "listing_status",
         ]:
             cnt = conn.execute(f"SELECT COUNT(*) FROM {tbl}").fetchone()[0]
             assert cnt > 0, f"SQLite table {tbl} is empty!"
@@ -103,7 +104,7 @@ def verify_all() -> None:
     print(f"  [OK] report.pdf: {rep_pages} pages ({(BASE_DIR / 'report.pdf').stat().st_size:,} bytes)")
     print(f"  [OK] slides.pdf: {sld_pages} pages ({(BASE_DIR / 'slides.pdf').stat().st_size:,} bytes)")
     assert 10 <= rep_pages <= 16, f"Expected report.pdf 10-16 pages, got {rep_pages}"
-    assert sld_pages == 11, f"Expected slides.pdf 11 pages, got {sld_pages}"
+    assert sld_pages == 12, f"Expected slides.pdf 12 pages, got {sld_pages}"
     assert (BASE_DIR / "models" / "rent_predictor.joblib").exists(), "Missing models/rent_predictor.joblib"
     assert (BASE_DIR / "models" / "model_metadata.json").exists(), "Missing models/model_metadata.json"
     print("  [OK] models/: rent_predictor.joblib & model_metadata.json verified")
