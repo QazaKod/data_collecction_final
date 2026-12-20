@@ -32,9 +32,12 @@ recommend_for_student("SDU", budget_per_person_kzt=110_000, roommates=2, max_dis
 
 # Пример 3: 3 студента рядом с KBTU, бюджет 110 000 ₸ с человека, до 4 км
 recommend_for_student("KBTU", budget_per_person_kzt=110_000, roommates=3, max_dist_km=4.0)
+
+# Пример 4: 2 студентки QyzPU (стипендия 84 000 ₸ + питание ~75 000 ₸ = ~159 000 ₸), до 4 км
+recommend_for_student("QyzPU", budget_per_person_kzt=159_000, roommates=2, max_dist_km=4.0)
 ```
 
-Доступные коды вузов Алматы: `SDU`, `KazNU`, `Satbayev`, `KBTU`, `KIMEP`, `Narxoz`, `KazNMU`, `AlmaU`, `IITU`, `KazNPU`, `UIB` (а также `NU`, `ENU`, `AITU`, `SKU`, `KarU` и др.).
+Доступные коды вузов Алматы (12 кампусов): `SDU`, `KazNU`, `Satbayev`, `KBTU`, `KIMEP`, `Narxoz`, `KazNMU`, `AlmaU`, `IITU`, `KazNPU`, `UIB`, `QyzPU` (а также `NU`, `ENU`, `AITU`, `SKU`, `KarU` и др.).
 
 ---
 

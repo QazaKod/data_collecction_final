@@ -614,7 +614,7 @@ def build_slides(m: dict[str, Any], audit_df: pd.DataFrame) -> None:
     pdf.set_xy(12, 130)
     pdf.set_font("ArialU", "B", 10.2)
     pdf.set_text_color(*DARK_TEXT)
-    pdf.multi_cell(273, 5.4, "Key Spatial Pattern: High rent/m² clusters surround KBTU, KIMEP, Satbayev, and KazNU in Bostandykskiy (500k ₸) and Medeuskiy (480k ₸). SDU (Kaskelen, ~18 km west) sits outside Almaty's metro corridor.")
+    pdf.multi_cell(273, 5.4, "Key Spatial Pattern: High rent/m² clusters surround KBTU, KIMEP, Satbayev, and KazNU in Bostandykskiy (500k ₸) and Medeuskiy (465k ₸). SDU (Kaskelen, ~18 km west) sits outside Almaty's metro corridor.")
 
     # Slide 6: Student Affordability
     slide_header(6, "What Can a Student Afford? Solo vs. Roommate Sharing", "Co-living multiplies affordable stock near every major campus")
