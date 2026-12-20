@@ -1,16 +1,16 @@
 # INF 304 Final Project Report — Topic C1
 
 **Team:** Niyaz Armanzhan (`240103057`), Sansyzbay Yergen (`240103075`), Myrzabaev Nurtileu (`240103059`)  
-**Clean Dataset Size:** `1,152` rows (`0%` generated) | **Almaty Rows:** `603`
+**Clean Dataset Size:** `1,526` rows (`0%` generated) | **Almaty Rows:** `753`
 
 ## Key Findings
-- **Almaty Median Asking Rent:** `380,000 KZT/month` (`6,567 KZT/m²`)
+- **Almaty Median Asking Rent:** `350,000 KZT/month` (`6,364 KZT/m²`)
 - **State Bachelor Stipend (`52,372 KZT`, Gov. Decree No. 116):** `0.0%` solo
-- **Pedagogical / Medical Stipend (`84,000 KZT`, Decree No. 116):** `0.0%` solo
-- **State Master Stipend (`117,098 KZT`, Decree No. 116):** `0.7%` solo -> `17.4%` with 2 roommates
-- **QyzPU Grant + Meal Compensation (`~159,000 KZT`, Decrees No. 116 & 320):** `4.0%` solo
-- **3 Roommates at `120,000 KZT/person`:** `35.3%` base rent -> `24.7%` including AlTS Dec 2026 heating + assumed 9k base + verified `4,200 KZT` ONAY! pass (sensitivity: `23.6%–26.1%`)
-- **OSRM Road Commute (Exact-GPS Only):** `978/978` exact-GPS pins (`84.9%` of dataset); Almaty median circuity = `1.47x`; median free-flow drive = `4.1 min`
-- **Primary Locked Model (`4. HistGradientBoosting (log-target)`):** `MAE = 86,737 KZT`, `R² = 0.686` (beats baseline `MAE = 121,981 KZT`). Exploratory NLP+OSRM variant (`MAE = 84,567 KZT`, `R² = 0.692`) is **not statistically distinguishable from Tabular HGB** (`95% CI [-3,585, +7,649] KZT`). Global Moran's `I = +0.312 (p < 0.001)`.
+- **Pedagogical / Medical Stipend (`84,000 KZT`, Decree No. 116):** `0.1%` solo
+- **State Master Stipend (`117,098 KZT`, Decree No. 116):** `0.7%` solo -> `19.7%` with 2 roommates
+- **QyzPU Grant + Meal Compensation (`~159,000 KZT`, Decrees No. 116 & 320):** `3.7%` solo
+- **3 Roommates at `120,000 KZT/person`:** `40.1%` base rent -> `29.1%` including AlTS Dec 2026 heating + assumed 9k base + verified `4,200 KZT` ONAY! pass (sensitivity: `27.8%–30.4%`)
+- **OSRM Road Commute (Exact-GPS Only):** `976/1,243` exact-GPS pins (`64.0%` of dataset); Almaty median circuity = `1.47x`; median free-flow drive = `4.2 min`
+- **Primary Locked Model (`4. HistGradientBoosting (log-target)`):** `MAE = 89,006 KZT`, `R² = 0.656` (beats baseline `MAE = 108,556 KZT`). Exploratory NLP+OSRM variant (`MAE = 82,634 KZT`, `R² = 0.678`) is **not statistically distinguishable from Tabular HGB** (`95% CI [+1,610, +11,550] KZT`). Global Moran's `I = +0.318 (p < 0.001)`.
 
 See [report.pdf](report.pdf), [analysis.ipynb](analysis.ipynb), and [slides.pdf](slides.pdf).

@@ -45,7 +45,7 @@ Final_Project_C1_Student_Housing/
 ├── data/
 │   ├── raw/                         # Raw scraped CSVs, OSM JSON responses, OSRM cache, robots_audit.json, 2026 stipends
 │   ├── snapshots/                   # Daily longitudinal snapshots (snapshot_YYYY-MM-DD.csv)
-│   ├── clean/                       # listings_clean.csv (1,152 rows, 58 cols, 0% synthetic), data_dictionary.csv, audit log
+│   ├── clean/                       # listings_clean.csv (1,526 rows, 58 cols, 0% synthetic), data_dictionary.csv, audit log
 │   └── student_housing.sqlite       # Method 3: SQLite relational database (8 tables incl. listing_snapshots)
 └── figures/                         # 10 high-DPI charts (fig1..fig10)
 ```
@@ -53,25 +53,26 @@ Final_Project_C1_Student_Housing/
 ---
 
 ## Key Empirical Highlights (Official-Source Fact-Checked)
-- **Dataset:** `1,655` raw listings → **`1,152` clean listings** (`603` in Almaty, **`0%` synthetic**, `0` residual phone/realtor PII leaks across both `clean_listings` and `raw_listings`).
+- **Dataset:** `2,244` raw listings → **`1,526` clean listings** (`753` in Almaty, **`0%` synthetic**, `0` residual phone/realtor PII leaks across both `clean_listings` and `raw_listings`).
 - **Geocoding & Metro Transparency:** `17/36` universities (`9/12` in Almaty, including **QyzPU**) and `1/12` Almaty Metro stations (**12 stations including Kalkaman opened Dec 1, 2026**, per `gov.kz`) returned directly by OSM Nominatim API; remaining coordinates verified via WGS84 reference tables (`coord_source` tracked explicitly).
-- **Almaty Median Asking Rent:** **`380,000 KZT/month`** (`6,566 KZT/m²`).
+- **Almaty Median Asking Rent:** **`350,000 KZT/month`** (`6,364 KZT/m²`).
 - **Official 2025/2026 Stipend Affordability (Gov. Decrees No. 116 & No. 320, `adilet.zan.kz`):**
   - General Bachelor Stipend (`52,372 KZT`): **`0.0%`** solo.
-  - Pedagogical / Medical Bachelor Stipend (`84,000 KZT`): **`0.0%`** solo.
-  - State Master Stipend (`117,098 KZT`): **`0.7%`** solo → **`17.4%`** with 2 roommates.
-  - QyzPU Grant + Meal Compensation (`84,000 + ~75,000 = ~159,000 KZT`, Decree No. 320): **`4.0%`** solo.
+  - Pedagogical / Medical Bachelor Stipend (`84,000 KZT`): **`0.1%`** solo.
+  - State Master Stipend (`117,098 KZT`): **`0.7%`** solo → **`19.7%`** with 2 roommates.
+  - QyzPU Grant + Meal Compensation (`84,000 + ~75,000 = ~159,000 KZT`, Decree No. 320): **`3.7%`** solo.
   - State Doctoral Stipend (`262,500 KZT`): see `analysis.ipynb` / `report.pdf`.
-- **Unbiased Time Series (`695` complete-day dated listings, excluding partial crawl day Dec 1):** Activity peaks on **Sunday**.
+- **Unbiased Time Series:** Complete-day dated listings (excluding partial crawl day Dec 1) — see `analysis.ipynb`.
 - **Predictive Modeling (5-Fold Train CV Selection → Locked 20% Test Set):**
-  - Baseline (`City + Rooms` Median): `MAE = 121,981 KZT`, `RMSE = 222,038 KZT`, `MAPE = 31.4%`, `R² = 0.472`
-  - Statsmodels OLS: `MAE = 100,155 KZT`, `RMSE = 162,527 KZT`, `MAPE = 30.0%`, `R² = 0.717`
-  - Ridge Regression: `MAE = 98,305 KZT`, `RMSE = 155,482 KZT`, `MAPE = 28.9%`, `R² = 0.741`
-  - HistGradientBoosting (`log1p` target, locked CV winner): **`MAE = 86,737 KZT`**, `RMSE = 171,105 KZT`, **`MAPE = 21.7%`**, `R² = 0.686` (`95% CI` vs Ridge: `[+1,353; +22,174] KZT`).
+  - Baseline (`City + Rooms` Median): `MAE = 108,556 KZT`, `RMSE = 224,998 KZT`, `MAPE = 29.4%`, `R² = 0.443`
+  - Statsmodels OLS: `MAE = 97,455 KZT`, `RMSE = 174,669 KZT`, `MAPE = 30.4%`, `R² = 0.664`
+  - Ridge Regression: `MAE = 92,604 KZT`, `RMSE = 171,793 KZT`, `MAPE = 27.6%`, `R² = 0.675`
+  - HistGradientBoosting (`log1p` target, locked CV winner): **`MAE = 89,006 KZT`**, `RMSE = 176,972 KZT`, **`MAPE = 23.5%`**, `R² = 0.656` (`95% CI` vs Ridge: `[-5,055; +12,517] KZT`).
+  - Exploratory HGB (`+NLP Renovation & OSRM`, digits stripped): `MAE = 82,634 KZT`, `MAPE = 21.6%`, `R² = 0.678` (`95% CI` vs Tabular HGB: `[+1,610; +11,550] KZT`).
 - **Exploratory Research Extensions (`Section 7B` / `Section 5.3`):**
-  - **OSRM Road Commute (Exact-GPS Only):** `981 / 981` exact-GPS listings (`84.0%` of dataset; district-centroid rows left `NaN`); Almaty median street circuity = **`1.47×`** straight-line distance.
-  - **Total Cost of Living (Verified Primary Sources + Sensitivity):** Almaty student **ONAY! = `4,200 KZT/month`** (verified directly at `onay.kz/#/cards`; `NaN` outside Almaty) + **AlTS Dec 2026** non-metered heating `338.19 KZT/m²` ex-VAT (Order No. 108-ОД, `alts.kz/tarify/`) + **assumed** `9,000 KZT` fixed base (water/elec/OSI), sensitivity-tested across Nov 2026–Jan 2027 (`3`-roommate eligibility at `120k/pp` drops from `35.4%` → `23.8%–26.2%`, base `24.9%`).
-  - **Leak-Free NLP+OSRM Ablation & Spatial Diagnostics:** All digits/currency stripped from `nlp_text_clean` (`0` digit leaks); repeated 5×3 CV ablation & test bootstrap CI (`[-2,123; +7,229] KZT`) show the NLP+OSRM gain is **not statistically distinguishable from zero** (primary model stays Tabular HGB). Global Moran's `I = +0.308 (p < 0.001)` confirms micro-neighborhood residual clustering in Almaty, paired with within-Almaty 8-cluster Spatial GroupKFold CV and conditional Quantile `[Q25, Q75]` intervals.
+  - **OSRM Road Commute (Exact-GPS Only):** `976 / 1,243` exact-GPS listings routed (`64.0%` of dataset; district-centroid rows left `NaN`); Almaty median street circuity = **`1.47×`** straight-line distance.
+  - **Total Cost of Living (Verified Primary Sources + Sensitivity):** Almaty student **ONAY! = `4,200 KZT/month`** (verified directly at `onay.kz/#/cards`; `NaN` outside Almaty) + **AlTS Dec 2026** non-metered heating `338.19 KZT/m²` ex-VAT (Order No. 108-ОД, `alts.kz/tarify/`) + **assumed** `9,000 KZT` fixed base (water/elec/OSI), sensitivity-tested across Nov 2026–Jan 2027 (`3`-roommate eligibility at `120k/pp` drops from `40.1%` → `27.8%–30.4%`, base `29.1%`).
+  - **Leak-Free NLP+OSRM & Spatial Diagnostics:** All digits/currency stripped from `nlp_text_clean` (`0` digit leaks). Global Moran's `I = +0.318 (p < 0.001)` confirms micro-neighborhood residual clustering in Almaty, paired with within-Almaty 8-cluster Spatial GroupKFold CV and conditional Quantile `[Q25, Q75]` intervals.
 
 ---
 

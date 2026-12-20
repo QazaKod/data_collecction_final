@@ -1,6 +1,6 @@
 {
   "model_version": "c1-hgb-v1",
-  "trained_at_utc": "2026-12-20T14:06:22.216244+00:00",
+  "trained_at_utc": "2026-12-20T14:12:31.406633+00:00",
   "dataset_rows": 1526,
   "almaty_rows": 753,
   "dataset_sha256": "bb8df5ac3bfa2c4605223755631a87512cc14fe83bb18232c389b132f5de843c",
@@ -29,7 +29,7 @@
   "oof_mape_pct": 22.4,
   "oof_r2": 0.645,
   "oof_iqr_coverage_pct": 44.6,
-  "heldout_test_mae_kzt": 86737.0,
-  "heldout_test_mape_pct": 21.7,
-  "heldout_test_r2": 0.686
+  "heldout_test_mae_kzt": 89006.0,
+  "heldout_test_mape_pct": 23.5,
+  "heldout_test_r2": 0.656
 }
