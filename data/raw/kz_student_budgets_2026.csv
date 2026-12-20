@@ -1,11 +1,11 @@
-﻿scenario_id,label,monthly_budget_kzt,roommates,total_flat_budget_kzt,category
-stipend_bachelor,State Bachelor Stipend (2026),47135,1,47135,Official Stipend
-stipend_ped_med,Pedagogical/Medical Bachelor Stipend,75600,1,75600,Official Stipend
-stipend_master,State Master Stipend (2026),107061,1,107061,Official Stipend
-stipend_phd,State Doctoral Stipend (2026),240000,1,240000,Official Stipend
-solo_modest,Solo Student (Family Support / Modest),120000,1,120000,Solo Student
-solo_working,Solo Working Student,180000,1,180000,Solo Student
-shared_2_budget,2 Roommates (80k KZT/person),80000,2,160000,Shared Flat
-shared_2_comfort,2 Roommates (110k KZT/person),110000,2,220000,Shared Flat
-shared_3_budget,3 Roommates (90k KZT/person),90000,3,270000,Shared Flat
-shared_3_comfort,3 Roommates (120k KZT/person),120000,3,360000,Shared Flat
+﻿scenario_id,label,monthly_budget_kzt,roommates,total_flat_budget_kzt,category,official_source
+stipend_bachelor,State Bachelor Stipend (Decree 116),52372,1,52372,Official Stipend,Gov. Decree No. 116 (Sept 2025/2026)
+stipend_ped_med,Pedagogical / Medical Bachelor (Decree 116),84000,1,84000,Official Stipend,Gov. Decree No. 116 (Sept 2025/2026)
+stipend_master,State Master Stipend (Decree 116),117098,1,117098,Official Stipend,Gov. Decree No. 116 (Sept 2025/2026)
+stipend_qyzpu,QyzPU Grant (84k Stipend + ~75k Meal Comp.),159000,1,159000,Official Stipend + Meal,Gov. Decrees No. 116 & No. 320
+stipend_phd,State Doctoral Stipend (Decree 116),262500,1,262500,Official Stipend,Gov. Decree No. 116 (Sept 2025/2026)
+solo_working,Solo Working Student (Benchmark),180000,1,180000,Benchmark Scenario,Scenario benchmark
+shared_2_ped,2 Roommates (84k Ped./Med. Stipend each),84000,2,168000,Shared Flat,Gov. Decree No. 116 (2x)
+shared_2_master,2 Roommates (117.1k Master Stipend each),117098,2,234196,Shared Flat,Gov. Decree No. 116 (2x)
+shared_3_budget,3 Roommates (90k KZT/person),90000,3,270000,Shared Flat,Scenario benchmark
+shared_3_comfort,3 Roommates (120k KZT/person),120000,3,360000,Shared Flat,Scenario benchmark

@@ -5,7 +5,7 @@ Pipeline:
   2. Scrub PII per Kazakhstan Personal Data Law No. 94-V (drop names, phones, exact house numbers).
   3. Parse numeric/regex attributes, dates, city names, and Almaty's 8 districts.
   4. Deduplicate within and across platforms, exclude daily rentals & extreme outliers.
-  5. Compute vectorized NumPy Haversine distances to 35 universities & 11 Almaty Metro stations.
+  5. Compute vectorized NumPy Haversine distances to 36 universities & 12 Almaty Metro stations.
   6. Export data/clean/listings_clean.csv, cleaning_audit_log.csv, data_dictionary.csv,
      and populate data/student_housing.sqlite.
 """
@@ -694,7 +694,7 @@ def run_pipeline() -> None:
         ]
     )
     df = df.loc[(df["dist_nearest_uni_km"] <= 30.0) & (d_city <= 45.0)].copy()
-    log_step(8, "Geodesic Campus Coverage Filter", "Vectorized NumPy Haversine to 35 KZ universities; keep <= 30 km from campus & <= 45 km from city center", before, before - len(df), len(df))
+    log_step(8, "Geodesic Campus Coverage Filter", f"Vectorized NumPy Haversine to {len(unis)} KZ universities; keep <= 30 km from campus & <= 45 km from city center", before, before - len(df), len(df))
 
     # Compute Almaty Metro distance for Almaty listings
     D_metro = haversine_km_matrix(

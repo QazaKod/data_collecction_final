@@ -5,7 +5,7 @@
     "status": "ok",
     "hits": [
       {
-        "place_id": 212671962,
+        "place_id": 213880358,
         "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
         "osm_type": "way",
         "osm_id": 967753855,
@@ -39,7 +39,7 @@
         ]
       }
     ],
-    "fetched_at": "2026-12-01T11:58:39.866799+00:00"
+    "fetched_at": "2026-12-20T10:22:00.114024+00:00"
   },
   {
     "short_name": "KazNU",
@@ -47,7 +47,7 @@
     "status": "ok",
     "hits": [
       {
-        "place_id": 214636530,
+        "place_id": 214191086,
         "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
         "osm_type": "way",
         "osm_id": 360167896,
@@ -59,10 +59,10 @@
         "importance": 0.5173197809178824,
         "addresstype": "amenity",
         "name": "Казахский национальный университет имени аль-Фараби",
-        "display_name": "Казахский национальный университет имени аль-Фараби, проспект Аль-Фараби, Коктем, Бостандыкский район, Алматы, 050040, Казахстан",
+        "display_name": "Казахский национальный университет имени аль-Фараби, Лиственничная аллея, Коктем, Бостандыкский район, Алматы, 050040, Казахстан",
         "address": {
           "amenity": "Казахский национальный университет имени аль-Фараби",
-          "road": "проспект Аль-Фараби",
+          "road": "Лиственничная аллея",
           "suburb": "Коктем",
           "city_district": "Бостандыкский район",
           "city": "Алматы",
@@ -79,7 +79,7 @@
         ]
       }
     ],
-    "fetched_at": "2026-12-01T11:58:41.146438+00:00"
+    "fetched_at": "2026-12-20T10:22:01.552067+00:00"
   },
   {
     "short_name": "Satbayev",
@@ -87,7 +87,7 @@
     "status": "ok",
     "hits": [
       {
-        "place_id": 213728498,
+        "place_id": 216372953,
         "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
         "osm_type": "way",
         "osm_id": 967515948,
@@ -120,7 +120,7 @@
         ]
       },
       {
-        "place_id": 213735281,
+        "place_id": 214656071,
         "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
         "osm_type": "node",
         "osm_id": 11986921269,
@@ -152,7 +152,7 @@
         ]
       }
     ],
-    "fetched_at": "2026-12-01T11:58:42.399342+00:00"
+    "fetched_at": "2026-12-20T10:22:02.843138+00:00"
   },
   {
     "short_name": "KBTU",
@@ -160,7 +160,7 @@
     "status": "ok",
     "hits": [
       {
-        "place_id": 213599212,
+        "place_id": 212486841,
         "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
         "osm_type": "relation",
         "osm_id": 3206854,
@@ -193,7 +193,7 @@
         ]
       }
     ],
-    "fetched_at": "2026-12-01T11:58:43.662795+00:00"
+    "fetched_at": "2026-12-20T10:22:04.261046+00:00"
   },
   {
     "short_name": "KIMEP",
@@ -232,7 +232,7 @@
         ]
       }
     ],
-    "fetched_at": "2026-12-01T11:58:45.007130+00:00"
+    "fetched_at": "2026-12-20T10:22:05.594353+00:00"
   },
   {
     "short_name": "Narxoz",
@@ -240,7 +240,7 @@
     "status": "ok",
     "hits": [
       {
-        "place_id": 212705738,
+        "place_id": 214117585,
         "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
         "osm_type": "way",
         "osm_id": 27480946,
@@ -273,7 +273,7 @@
         ]
       }
     ],
-    "fetched_at": "2026-12-01T11:58:46.382202+00:00"
+    "fetched_at": "2026-12-20T10:22:07.313879+00:00"
   },
   {
     "short_name": "KazNMU",
@@ -313,7 +313,7 @@
         ]
       }
     ],
-    "fetched_at": "2026-12-01T11:58:47.833944+00:00"
+    "fetched_at": "2026-12-20T10:22:08.709216+00:00"
   },
   {
     "short_name": "AlmaU",
@@ -321,7 +321,7 @@
     "status": "ok",
     "hits": [
       {
-        "place_id": 214134434,
+        "place_id": 212722867,
         "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
         "osm_type": "node",
         "osm_id": 9791534452,
@@ -353,7 +353,7 @@
         ]
       },
       {
-        "place_id": 214349302,
+        "place_id": 212723610,
         "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
         "osm_type": "way",
         "osm_id": 377848313,
@@ -385,14 +385,14 @@
         ]
       }
     ],
-    "fetched_at": "2026-12-01T11:58:49.567197+00:00"
+    "fetched_at": "2026-12-20T10:22:10.120461+00:00"
   },
   {
     "short_name": "IITU",
     "query": "International Information Technology University Almaty",
     "status": "ok",
     "hits": [],
-    "fetched_at": "2026-12-01T11:58:51.112306+00:00"
+    "fetched_at": "2026-12-20T10:22:11.653228+00:00"
   },
   {
     "short_name": "KazNPU",
@@ -400,7 +400,7 @@
     "status": "ok",
     "hits": [
       {
-        "place_id": 212592052,
+        "place_id": 214100574,
         "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
         "osm_type": "way",
         "osm_id": 1068989521,
@@ -412,15 +412,15 @@
         "importance": 0.43561499490559125,
         "addresstype": "amenity",
         "name": "Казахский национальный педагогический университет имени Абая",
-        "display_name": "Казахский национальный педагогический университет имени Абая, улица Казыбек би, Золотой квадрат, Медеуский район, Алматы, A25Y5H4, Казахстан",
+        "display_name": "Казахский национальный педагогический университет имени Абая, улица Толе би, Золотой квадрат, Медеуский район, Алматы, 050002, Казахстан",
         "address": {
           "amenity": "Казахский национальный педагогический университет имени Абая",
-          "road": "улица Казыбек би",
+          "road": "улица Толе би",
           "neighbourhood": "Золотой квадрат",
           "city_district": "Медеуский район",
           "city": "Алматы",
           "ISO3166-2-lvl4": "KZ-75",
-          "postcode": "A25Y5H4",
+          "postcode": "050002",
           "country": "Казахстан",
           "country_code": "kz"
         },
@@ -432,14 +432,21 @@
         ]
       }
     ],
-    "fetched_at": "2026-12-01T11:58:52.552974+00:00"
+    "fetched_at": "2026-12-20T10:22:13.085617+00:00"
+  },
+  {
+    "short_name": "QyzPU",
+    "query": "Казахский национальный женский педагогический университет Алматы",
+    "status": "ok",
+    "hits": [],
+    "fetched_at": "2026-12-20T10:22:14.895932+00:00"
   },
   {
     "short_name": "UIB",
     "query": "University of International Business Almaty",
     "status": "ok",
     "hits": [],
-    "fetched_at": "2026-12-01T11:58:54.205186+00:00"
+    "fetched_at": "2026-12-20T10:22:16.419709+00:00"
   },
   {
     "short_name": "NU",
@@ -451,8 +458,8 @@
         "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
         "osm_type": "way",
         "osm_id": 424894683,
-        "lat": "51.0920744",
-        "lon": "71.3976479",
+        "lat": "51.0920942",
+        "lon": "71.3976567",
         "category": "amenity",
         "type": "university",
         "place_rank": 30,
@@ -515,7 +522,7 @@
         ]
       }
     ],
-    "fetched_at": "2026-12-01T11:58:55.921083+00:00"
+    "fetched_at": "2026-12-20T10:22:18.162399+00:00"
   },
   {
     "short_name": "ENU",
@@ -523,23 +530,23 @@
     "status": "ok",
     "hits": [
       {
-        "place_id": 215814696,
+        "place_id": 215377475,
         "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
         "osm_type": "relation",
         "osm_id": 13009591,
         "lat": "51.1601126",
-        "lon": "71.4645985",
+        "lon": "71.4645769",
         "category": "amenity",
         "type": "university",
         "place_rank": 30,
         "importance": 0.3933592766861344,
         "addresstype": "amenity",
         "name": "Евразийский Национальный Университет им. Льва Николаевича Гумилева",
-        "display_name": "Евразийский Национальный Университет им. Льва Николаевича Гумилева, улица Пушкина, район Байконур, Астана, 010000, Казахстан",
+        "display_name": "Евразийский Национальный Университет им. Льва Николаевича Гумилева, улица Кажымукана, район Алматы, Астана, 010000, Казахстан",
         "address": {
           "amenity": "Евразийский Национальный Университет им. Льва Николаевича Гумилева",
-          "road": "улица Пушкина",
-          "city_district": "район Байконур",
+          "road": "улица Кажымукана",
+          "city_district": "район Алматы",
           "city": "Астана",
           "ISO3166-2-lvl15": "KZ-AST",
           "state": "Астана",
@@ -556,7 +563,7 @@
         ]
       }
     ],
-    "fetched_at": "2026-12-01T11:58:57.205555+00:00"
+    "fetched_at": "2026-12-20T10:22:19.917310+00:00"
   },
   {
     "short_name": "AITU",
@@ -564,7 +571,7 @@
     "status": "ok",
     "hits": [
       {
-        "place_id": 214070368,
+        "place_id": 215033175,
         "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
         "osm_type": "node",
         "osm_id": 10575843769,
@@ -598,21 +605,21 @@
         ]
       }
     ],
-    "fetched_at": "2026-12-01T11:58:58.671825+00:00"
+    "fetched_at": "2026-12-20T10:22:21.214264+00:00"
   },
   {
     "short_name": "KazATU",
     "query": "Seifullin Kazakh Agrotechnical University Astana",
     "status": "ok",
     "hits": [],
-    "fetched_at": "2026-12-01T11:58:59.968093+00:00"
+    "fetched_at": "2026-12-20T10:22:22.574910+00:00"
   },
   {
     "short_name": "MNU",
     "query": "Maqsut Narikbayev University Astana",
     "status": "ok",
     "hits": [],
-    "fetched_at": "2026-12-01T11:59:01.644939+00:00"
+    "fetched_at": "2026-12-20T10:22:23.970053+00:00"
   },
   {
     "short_name": "SKU",
@@ -632,10 +639,10 @@
         "importance": 0.35642684290255977,
         "addresstype": "amenity",
         "name": "Южно-Казахстанский Государственный университет имени М. Ауэзова",
-        "display_name": "Южно-Казахстанский Государственный университет имени М. Ауэзова, проспект Б.Момышулы, Аль-Фарабийский район, Шымкент, 160018, Казахстан",
+        "display_name": "Южно-Казахстанский Государственный университет имени М. Ауэзова, проспект Республики, Аль-Фарабийский район, Шымкент, 160018, Казахстан",
         "address": {
           "amenity": "Южно-Казахстанский Государственный университет имени М. Ауэзова",
-          "road": "проспект Б.Момышулы",
+          "road": "проспект Республики",
           "city_district": "Аль-Фарабийский район",
           "city": "Шымкент",
           "ISO3166-2-lvl4": "KZ-79",
@@ -651,7 +658,7 @@
         ]
       }
     ],
-    "fetched_at": "2026-12-01T11:59:03.009637+00:00"
+    "fetched_at": "2026-12-20T10:22:25.262411+00:00"
   },
   {
     "short_name": "SKMA",
@@ -659,7 +666,7 @@
     "status": "ok",
     "hits": [
       {
-        "place_id": 428680142,
+        "place_id": 428519780,
         "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
         "osm_type": "relation",
         "osm_id": 21414360,
@@ -671,10 +678,10 @@
         "importance": 6.05699244677961e-05,
         "addresstype": "amenity",
         "name": "Южно-Казахстанская Медицинская Академия",
-        "display_name": "Южно-Казахстанская Медицинская Академия, Декхан улица, Аль-Фарабийский район, Шымкент, 160018, Казахстан",
+        "display_name": "Южно-Казахстанская Медицинская Академия, площадь Аль-Фараби, Аль-Фарабийский район, Шымкент, 160018, Казахстан",
         "address": {
           "amenity": "Южно-Казахстанская Медицинская Академия",
-          "road": "Декхан улица",
+          "road": "площадь Аль-Фараби",
           "city_district": "Аль-Фарабийский район",
           "city": "Шымкент",
           "ISO3166-2-lvl4": "KZ-79",
@@ -690,7 +697,7 @@
         ]
       }
     ],
-    "fetched_at": "2026-12-01T11:59:04.840908+00:00"
+    "fetched_at": "2026-12-20T10:22:26.588384+00:00"
   },
   {
     "short_name": "KarU",
@@ -731,28 +738,28 @@
         ]
       }
     ],
-    "fetched_at": "2026-12-01T11:59:07.405231+00:00"
+    "fetched_at": "2026-12-20T10:22:27.885755+00:00"
   },
   {
     "short_name": "KarTU",
     "query": "Karaganda Technical University",
     "status": "ok",
     "hits": [],
-    "fetched_at": "2026-12-01T11:59:08.874764+00:00"
+    "fetched_at": "2026-12-20T10:22:29.311797+00:00"
   },
   {
     "short_name": "KMU",
     "query": "Karaganda Medical University",
     "status": "ok",
     "hits": [],
-    "fetched_at": "2026-12-01T11:59:10.298145+00:00"
+    "fetched_at": "2026-12-20T10:22:31.165911+00:00"
   },
   {
     "short_name": "Zhubanov",
     "query": "Zhubanov Aktobe Regional University",
     "status": "ok",
     "hits": [],
-    "fetched_at": "2026-12-01T11:59:11.737097+00:00"
+    "fetched_at": "2026-12-20T10:22:32.469150+00:00"
   },
   {
     "short_name": "ToU",
@@ -760,7 +767,7 @@
     "status": "ok",
     "hits": [
       {
-        "place_id": 215662380,
+        "place_id": 214366497,
         "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
         "osm_type": "way",
         "osm_id": 273732645,
@@ -794,35 +801,35 @@
         ]
       }
     ],
-    "fetched_at": "2026-12-01T11:59:13.117495+00:00"
+    "fetched_at": "2026-12-20T10:22:33.791191+00:00"
   },
   {
     "short_name": "KRU",
     "query": "Baitursynov Kostanay State University",
     "status": "ok",
     "hits": [],
-    "fetched_at": "2026-12-01T11:59:14.460346+00:00"
+    "fetched_at": "2026-12-20T10:22:35.631457+00:00"
   },
   {
     "short_name": "EKU",
     "query": "Amanzholov East Kazakhstan University",
     "status": "ok",
     "hits": [],
-    "fetched_at": "2026-12-01T11:59:15.838384+00:00"
+    "fetched_at": "2026-12-20T10:22:36.915293+00:00"
   },
   {
     "short_name": "Shakarim",
     "query": "Shakarim University Semey",
     "status": "ok",
     "hits": [],
-    "fetched_at": "2026-12-01T11:59:17.409734+00:00"
+    "fetched_at": "2026-12-20T10:22:38.209311+00:00"
   },
   {
     "short_name": "AtyrauU",
     "query": "Dosmukhamedov Atyrau University",
     "status": "ok",
     "hits": [],
-    "fetched_at": "2026-12-01T11:59:18.736262+00:00"
+    "fetched_at": "2026-12-20T10:22:39.566783+00:00"
   },
   {
     "short_name": "Yessenov",
@@ -896,55 +903,55 @@
         ]
       }
     ],
-    "fetched_at": "2026-12-01T11:59:20.110251+00:00"
+    "fetched_at": "2026-12-20T10:22:40.910309+00:00"
   },
   {
     "short_name": "WKU",
     "query": "Utemisov West Kazakhstan University Uralsk",
     "status": "ok",
     "hits": [],
-    "fetched_at": "2026-12-01T11:59:22.046387+00:00"
+    "fetched_at": "2026-12-20T10:22:42.321367+00:00"
   },
   {
     "short_name": "Dulaty",
     "query": "Dulaty Taraz University",
     "status": "ok",
     "hits": [],
-    "fetched_at": "2026-12-01T11:59:23.457114+00:00"
+    "fetched_at": "2026-12-20T10:22:44.082037+00:00"
   },
   {
     "short_name": "KokshetauU",
     "query": "Ualikhanov Kokshetau University",
     "status": "ok",
     "hits": [],
-    "fetched_at": "2026-12-01T11:59:24.848476+00:00"
+    "fetched_at": "2026-12-20T10:22:45.517096+00:00"
   },
   {
     "short_name": "ZhetysuU",
     "query": "Zhansugurov Zhetysu University Taldykorgan",
     "status": "ok",
     "hits": [],
-    "fetched_at": "2026-12-01T11:59:26.097157+00:00"
+    "fetched_at": "2026-12-20T10:22:46.804814+00:00"
   },
   {
     "short_name": "NKU",
     "query": "Kozybayev North Kazakhstan University Petropavl",
     "status": "ok",
     "hits": [],
-    "fetched_at": "2026-12-01T11:59:27.812801+00:00"
+    "fetched_at": "2026-12-20T10:22:48.127869+00:00"
   },
   {
     "short_name": "KorkytAta",
     "query": "Korkyt Ata Kyzylorda University",
     "status": "ok",
     "hits": [],
-    "fetched_at": "2026-12-01T11:59:29.114907+00:00"
+    "fetched_at": "2026-12-20T10:22:49.529972+00:00"
   },
   {
     "short_name": "Yasawi",
     "query": "Akhmet Yasawi University Turkistan",
     "status": "ok",
     "hits": [],
-    "fetched_at": "2026-12-01T11:59:30.686002+00:00"
+    "fetched_at": "2026-12-20T10:22:50.815886+00:00"
   }
 ]

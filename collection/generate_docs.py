@@ -175,12 +175,12 @@ def build_report(m: dict[str, Any], audit_df: pd.DataFrame, dd_df: pd.DataFrame)
         f"Executive Summary (150 words): Rising urban rents around university campuses in Almaty and across Kazakhstan place "
         f"severe financial pressure on students relying on state stipends or modest family support. To quantify real affordability, "
         f"we collected {m['n_raw']:,} raw rental listings across three accessible platforms (nedvizhka.kz, etagi.com, kn.kz) after "
-        f"auditing robots.txt and ethically pivoting away from krisha.kz's HTTP 468 anti-bot block, combined with 35 campus "
-        f"and 11 Almaty Metro coordinates via the OpenStreetMap Nominatim API and stored in SQLite. After strict Law No. 94-V "
-        f"PII removal and multi-stage deduplication, {m['n_clean']:,} verified listings remain (0% synthetic; {m['n_almaty']:,} in Almaty). "
+        f"auditing robots.txt and ethically pivoting away from krisha.kz's HTTP 468 anti-bot block, combined with {m['osm_uni_total_n']} campus "
+        f"and {m['osm_metro_total_n']} Almaty Metro coordinates (including Kalkaman, opened Dec 1, 2026) via the OpenStreetMap Nominatim API and SQLite. "
+        f"After Law No. 94-V PII removal and multi-stage deduplication, {m['n_clean']:,} verified listings remain (0% synthetic; {m['n_almaty']:,} in Almaty). "
         f"Median monthly rent in Almaty is {m['almaty_median_rent_kzt']:,.0f} KZT ({m['almaty_median_m2_kzt']:,.0f} KZT/m²), making solo "
-        f"living on a 47,135 KZT bachelor stipend ({m['s_bachelor_solo_pct']:.1f}% eligible) nearly impossible, whereas sharing a flat "
-        f"with 2–3 roommates raises affordability substantially. On a held-out 20% test set, {best_mod['Model']} achieves an MAE of "
+        f"living on a 52,372 KZT general bachelor stipend ({m['s_bachelor_solo_pct']:.1f}% eligible, Gov. Decree No. 116) nearly impossible, "
+        f"whereas co-living with 2–3 roommates raises affordability sharply. Selected on 5-fold train CV, {best_mod['Model']} achieves test MAE = "
         f"{best_mod['MAE (KZT)']:,.0f} KZT (R²={best_mod['R2']:.3f}), outperforming the median baseline by {mae_red:.1f}%."
     )
     pdf.set_font("ArialU", "", 9.3)
@@ -191,10 +191,13 @@ def build_report(m: dict[str, Any], audit_df: pd.DataFrame, dd_df: pd.DataFrame)
     # 1. Problem
     pdf.section_title("1", "Problem, Motivation and Target Users")
     pdf.body_p(
-        "Every autumn, tens of thousands of university students in Almaty (KazNU, Satbayev, KBTU, KIMEP, Narxoz, IITU, KazNMU, SDU) "
+        "Every autumn, tens of thousands of university students in Almaty (KazNU, Satbayev, KBTU, KIMEP, Narxoz, IITU, KazNMU, QyzPU, SDU) "
         "and other major Kazakhstani hubs (Astana, Shymkent, Karaganda) compete for affordable long-term apartments within reasonable "
-        "commuting distance of campus. While Kazakhstan's 2026 state bachelor stipend stands at 47,135 KZT/month (and 107,061 KZT for "
-        "master's students), rental asking prices near central campuses frequently exceed several hundred thousand tenge."
+        "commuting distance of campus. Under Resolution of the Government of the Republic of Kazakhstan No. 116 (as amended for the 2025/2026 "
+        "academic year), monthly state stipends are 52,372 KZT for general bachelor programs, 84,000 KZT for pedagogical/medical programs, "
+        "117,098 KZT for master's students, and 262,500 KZT for PhD candidates (with a special case at QyzPU under Gov. Decree No. 320 adding "
+        "~75,000 KZT/month meal compensation for grant students, totaling ~159,000 KZT/month). Meanwhile, asking rents near central campuses "
+        "frequently exceed several hundred thousand tenge."
     )
     pdf.bullet("Core Research Question", "What share of real long-term apartments near universities can a student actually afford solo versus sharing with 2 or 3 roommates, and which physical/location features drive rent differentials?")
     pdf.bullet("Who Would Act on the Answer", "(1) Incoming and continuing students budgeting solo vs. shared accommodation across districts; (2) university student-affairs and dormitory planners sizing housing stipends and shuttle routes (especially for suburban campuses such as SDU in Kaskelen); and (3) policy researchers tracking student cost-of-living pressures.")
@@ -296,7 +299,7 @@ def build_report(m: dict[str, Any], audit_df: pd.DataFrame, dd_df: pd.DataFrame)
     )
     pdf.add_figure(
         FIG_DIR / "fig4_almaty_spatial_map.png",
-        "Figure 4: Spatial price map of Almaty exact-GPS apartments (KZT/m²) with Metro Line 1 and 11 university campuses. Finding: Expensive clusters align tightly around KBTU, KIMEP, Satbayev, and KazNU, whereas SDU (Kaskelen) sits ~18 km west outside the metro corridor.",
+        "Figure 4: Spatial price map of Almaty exact-GPS apartments (KZT/m²) with Almaty Metro Line 1 (12 stations including Kalkaman, opened Dec 1, 2026) and 12 university campuses. Finding: Expensive clusters align tightly around KBTU, KIMEP, Satbayev, and KazNU, whereas SDU (Kaskelen) sits ~18 km west outside the metro corridor.",
     )
     pdf.add_figure(
         FIG_DIR / "fig5_district_rooms_heatmap.png",
@@ -329,7 +332,7 @@ def build_report(m: dict[str, Any], audit_df: pd.DataFrame, dd_df: pd.DataFrame)
     )
     pdf.add_figure(
         FIG_DIR / "fig6_student_affordability_curves.png",
-        f"Figure 6: Cumulative Almaty rental supply affordable across per-student budgets. Finding: Solo bachelor stipend eligibility is {m['s_bachelor_solo_pct']:.1f}%, and master's solo eligibility is {m['s_master_solo_pct']:.1f}%, jumping to {m['s_master_2rm_pct']:.1f}% with 2 roommates and {m['s_120k_3rm_pct']:.1f}% at 120k KZT with 3 roommates.",
+        f"Figure 6: Cumulative Almaty rental supply affordable across per-student budgets (Gov. Decrees No. 116 & No. 320). Finding: Solo eligibility is {m['s_bachelor_solo_pct']:.1f}% on the general bachelor stipend (52,372 KZT), {m['s_ped_solo_pct']:.1f}% on pedagogical/medical (84,000 KZT), {m['s_master_solo_pct']:.1f}% on master's (117,098 KZT), and {m['s_qyzpu_solo_pct']:.1f}% on QyzPU's combined stipend+meal allowance (~159,000 KZT), jumping to {m['s_master_2rm_pct']:.1f}% with 2 master's roommates and {m['s_120k_3rm_pct']:.1f}% at 120k KZT with 3 roommates.",
     )
 
     barg_rows = [
@@ -424,9 +427,9 @@ def build_report(m: dict[str, Any], audit_df: pd.DataFrame, dd_df: pd.DataFrame)
     # 7. Conclusions
     pdf.section_title("7", "Conclusions & Student Housing Recommendations")
     pdf.body_p(
-        f"1. State stipends alone cannot cover solo apartment rent in Almaty: 47,135 KZT covers {m['s_bachelor_solo_pct']:.1f}% of listings, and even 107,061 KZT covers only {m['s_master_solo_pct']:.1f}% solo.\n"
-        f"2. Co-living transforms affordability: pooling a 107k KZT/person budget with 2 roommates unlocks {m['s_master_2rm_pct']:.1f}% of Almaty rentals, while 3 roommates at 120k KZT/person unlock {m['s_120k_3rm_pct']:.1f}%.\n"
-        f"3. Campus commute trade-off: choosing Auezovskiy or Almalinskiy along Metro Line 1 saves 150k–250k KZT/month compared to Bostandykskiy/Medeuskiy while keeping travel time under 25 minutes; SDU students benefit most from Kaskelen-side rentals or western commuter-corridor shared flats."
+        f"1. State stipends alone cannot cover solo apartment rent in Almaty: under Gov. Decree No. 116 (2025/2026), 52,372 KZT covers {m['s_bachelor_solo_pct']:.1f}% of listings, 84,000 KZT (pedagogical/medical) covers {m['s_ped_solo_pct']:.1f}%, 117,098 KZT (master's) covers {m['s_master_solo_pct']:.1f}% solo, and even QyzPU's combined ~159,000 KZT (stipend + Decree No. 320 meal compensation) covers only {m['s_qyzpu_solo_pct']:.1f}% solo.\n"
+        f"2. Co-living transforms affordability: pooling two master's stipends (117,098 KZT/person) unlocks {m['s_master_2rm_pct']:.1f}% of Almaty rentals, while 3 roommates at 120,000 KZT/person unlock {m['s_120k_3rm_pct']:.1f}%.\n"
+        f"3. Campus commute trade-off: choosing Auezovskiy or Nauryzbayskiy (now served by the 12th Metro station Kalkaman opened Dec 1, 2026) saves ~200k–275k KZT/month compared to Bostandykskiy/Medeuskiy while keeping Metro commutes under 25 minutes; SDU students benefit most from Kaskelen-side rentals or western commuter-corridor shared flats."
     )
 
     # 8. Contributions
@@ -444,8 +447,10 @@ def build_report(m: dict[str, Any], audit_df: pd.DataFrame, dd_df: pd.DataFrame)
         "1. McKinney, W. (2022). Python for Data Analysis (3rd ed.). O'Reilly Media.",
         "2. OpenStreetMap Contributors (2026). Nominatim Geocoding Search API v2. https://nominatim.openstreetmap.org/",
         "3. Nedvizhka.kz, Etagi.com (Almaty/Astana/Shymkent/Karaganda), and KN.kz public rental listings (collected Dec 1, 2026).",
-        "4. Republic of Kazakhstan Law No. 94-V (2013, amended) 'On Personal Data and Their Protection'.",
-        "5. Government of the Republic of Kazakhstan (2026). State Higher Education Scholarship Benchmarks.",
+        "4. Republic of Kazakhstan Law No. 94-V of 21 May 2013 'On Personal Data and Their Protection'. https://adilet.zan.kz/rus/docs/Z1300000094",
+        "5. Government of the Republic of Kazakhstan Resolution No. 116 of 7 Feb 2008 (as amended for Sept 2025/2026) 'Rules on State Scholarships' (52,372 / 84,000 / 117,098 / 262,500 KZT). https://adilet.zan.kz/rus/docs/P080000116_",
+        "6. Government of the Republic of Kazakhstan Resolution No. 320 of 12 Mar 2012 'Social Assistance Rules' (QyzPU 100% meal compensation). https://adilet.zan.kz/rus/docs/P1200000320",
+        "7. Almaty City Akimat / gov.kz (Dec 1, 2026). Opening of the 12th Almaty Metro Line 1 station 'Kalkaman' (Nauryzbayskiy district).",
     ]
     for r in refs:
         pdf.body_p(r)
@@ -467,8 +472,10 @@ def build_report(m: dict[str, Any], audit_df: pd.DataFrame, dd_df: pd.DataFrame)
 
 ## Key Findings
 - **Almaty Median Asking Rent:** `{m['almaty_median_rent_kzt']:,.0f} KZT/month` (`{m['almaty_median_m2_kzt']:,.0f} KZT/m²`)
-- **Solo Bachelor Stipend (`47,135 KZT`):** `{m['s_bachelor_solo_pct']:.1f}%` of Almaty flats affordable
-- **Solo Master Stipend (`107,061 KZT`):** `{m['s_master_solo_pct']:.1f}%` solo -> `{m['s_master_2rm_pct']:.1f}%` with 2 roommates
+- **State Bachelor Stipend (`52,372 KZT`, Gov. Decree No. 116):** `{m['s_bachelor_solo_pct']:.1f}%` solo
+- **Pedagogical / Medical Stipend (`84,000 KZT`, Decree No. 116):** `{m['s_ped_solo_pct']:.1f}%` solo
+- **State Master Stipend (`117,098 KZT`, Decree No. 116):** `{m['s_master_solo_pct']:.1f}%` solo -> `{m['s_master_2rm_pct']:.1f}%` with 2 roommates
+- **QyzPU Grant + Meal Compensation (`~159,000 KZT`, Decrees No. 116 & 320):** `{m['s_qyzpu_solo_pct']:.1f}%` solo
 - **3 Roommates at `120,000 KZT/person`:** `{m['s_120k_3rm_pct']:.1f}%` of `>=2`-room Almaty flats affordable
 - **Best Test-Set Model (`{best_mod['Model']}`):** `MAE = {best_mod['MAE (KZT)']:,.0f} KZT`, `R² = {best_mod['R2']:.3f}` (vs. Baseline `MAE = {base_mod['MAE (KZT)']:,.0f} KZT`)
 
@@ -547,11 +554,11 @@ def build_slides(m: dict[str, Any], audit_df: pd.DataFrame) -> None:
     pdf.cell(257, 8, "0% Synthetic Data  ·  3 Legal Scraping Sources + OSM API  ·  8 Visualisations  ·  ML Rent Predictor")
 
     # Slide 2: Problem & Motivation
-    slide_header(2, "Problem & 2026 Student Stipend Reality", "Why student housing affordability near Almaty campuses matters")
+    slide_header(2, "Problem & Official 2025/2026 Student Stipend Reality", "Gov. Decrees No. 116 & No. 320 vs. Almaty private rental market")
     kpi_box(14, 30, 62, 28, f"{m['almaty_median_rent_kzt']/1000:.0f}k ₸", "Almaty Median Rent / Month")
-    kpi_box(83, 30, 62, 28, "47.1k ₸", "2026 State Bachelor Stipend")
-    kpi_box(152, 30, 62, 28, f"{m['s_bachelor_solo_pct']:.1f}%", "Solo Flats Affordable on Stipend")
-    kpi_box(221, 30, 62, 28, f"{m['s_master_2rm_pct']:.1f}%", "Master Stipend w/ 2 Roommates")
+    kpi_box(83, 30, 62, 28, "52.4k ₸", "Bachelor Stipend (Decree 116)")
+    kpi_box(152, 30, 62, 28, "84k / 159k ₸", "Ped./Med. & QyzPU (+Meal)")
+    kpi_box(221, 30, 62, 28, f"{m['s_master_2rm_pct']:.1f}%", "Master (117.1k) w/ 2 Roommates")
     pdf.set_xy(14, 68)
     pdf.set_font("ArialU", "", 11.2)
     pdf.set_text_color(*DARK_TEXT)
@@ -623,10 +630,12 @@ def build_slides(m: dict[str, Any], audit_df: pd.DataFrame) -> None:
     pdf.set_text_color(*NAVY)
     pdf.multi_cell(
         105,
-        5.2,
-        f"• Bachelor Stipend (47.1k ₸): {m['s_bachelor_solo_pct']:.1f}% solo\n"
-        f"• Master Stipend (107.1k ₸): {m['s_master_solo_pct']:.1f}% solo -> {m['s_master_2rm_pct']:.1f}% (2 Rm)\n"
-        f"• 3 Roommates @ 120k/pers: {m['s_120k_3rm_pct']:.1f}% of >=2R flats"
+        4.9,
+        f"• Bachelor (52.4k ₸): {m['s_bachelor_solo_pct']:.1f}% solo\n"
+        f"• Ped./Med. (84.0k ₸): {m['s_ped_solo_pct']:.1f}% solo\n"
+        f"• QyzPU + Meal (~159k ₸): {m['s_qyzpu_solo_pct']:.1f}% solo\n"
+        f"• Master (117.1k ₸): {m['s_master_solo_pct']:.1f}% -> {m['s_master_2rm_pct']:.1f}% (2 Rm)\n"
+        f"• 3 Roommates @ 120k ₸: {m['s_120k_3rm_pct']:.1f}% (>=2R)"
     )
 
     # Slide 7: Campus Proximity & Time Series
@@ -703,8 +712,8 @@ def build_slides(m: dict[str, Any], audit_df: pd.DataFrame) -> None:
     # Slide 10: Conclusions & Live Demo
     slide_header(10, "Conclusions & Live Defence Playbook", "Actionable takeaways and interactive student housing recommender")
     boxes = [
-        ("1. Ditch Solo Living on Tight Budgets", f"Only {m['s_master_solo_pct']:.1f}% of Almaty flats fit a Master stipend (107k ₸) solo. Pooling with 2 roommates raises eligibility to {m['s_master_2rm_pct']:.1f}%, and 3 roommates @ 120k ₸ unlock {m['s_120k_3rm_pct']:.1f}%."),
-        ("2. Target Metro Line 1 & Kaskelen Corridors", "Choosing Auezovskiy (275k ₸) or Nauryzbayskiy (225k ₸) cuts rent ~45–55% vs. Bostandykskiy (500k ₸) while keeping Metro commutes under 25 minutes; ideal for KazNU/Satbayev/SDU students."),
+        ("1. Ditch Solo Living on State Stipends (Decrees 116 & 320)", f"Solo eligibility in Almaty is {m['s_bachelor_solo_pct']:.1f}% on 52.4k ₸ (Bachelor), {m['s_ped_solo_pct']:.1f}% on 84k ₸ (Ped./Med.), {m['s_master_solo_pct']:.1f}% on 117.1k ₸ (Master), and {m['s_qyzpu_solo_pct']:.1f}% on ~159k ₸ (QyzPU+meal). Pooling 2 Master stipends unlocks {m['s_master_2rm_pct']:.1f}%, and 3 roommates @ 120k ₸ unlock {m['s_120k_3rm_pct']:.1f}%."),
+        ("2. Target Metro Line 1 (Now 12 Stations Incl. Kalkaman)", "Choosing Auezovskiy (275k ₸) or Nauryzbayskiy (225k ₸, served by Kalkaman station opened Dec 1, 2026) cuts rent ~45–55% vs. Bostandykskiy (500k ₸) while keeping commutes short."),
         ("3. Spot Undervalued Flats via ML + Peer Discount", f"Our transform()-based peer discount score + {best_mod['Model']} (MAE {best_mod['MAE (KZT)']:,.0f} ₸) identifies genuinely underpriced flats live inside analysis.ipynb."),
     ]
     y_b = 29

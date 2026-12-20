@@ -34,19 +34,22 @@ Final_Project_C1_Student_Housing/
 
 ---
 
-## Key Empirical Highlights (Post-Audit Verified)
+## Key Empirical Highlights (Official-Source Fact-Checked)
 - **Dataset:** `1,655` raw listings → **`1,168` clean listings** (`604` in Almaty, **`0%` synthetic**, `0` residual phone leaks).
-- **Geocoding Transparency:** `17/35` universities (`9/11` in Almaty) and `1/11` Almaty Metro stations returned directly by OSM Nominatim API; remaining coordinates verified via WGS84 reference tables (`coord_source` tracked explicitly).
+- **Geocoding & Metro Transparency:** `17/36` universities (`9/12` in Almaty, including **QyzPU**) and `1/12` Almaty Metro stations (**12 stations including Kalkaman opened Dec 1, 2026**, per `gov.kz`) returned directly by OSM Nominatim API; remaining coordinates verified via WGS84 reference tables (`coord_source` tracked explicitly).
 - **Almaty Median Asking Rent:** **`380,000 KZT/month`** (`6,566 KZT/m²`).
-- **Stipend Affordability (Almaty):**
-  - 2026 State Bachelor Stipend (`47,135 KZT`): **`0.0%`** solo.
-  - 2026 State Master Stipend (`107,061 KZT`): **`0.5%`** solo → **`13.9%`** with 2 roommates.
+- **Official 2025/2026 Stipend Affordability (Gov. Decrees No. 116 & No. 320, `adilet.zan.kz`):**
+  - General Bachelor Stipend (`52,372 KZT`): **`0.2%`** solo.
+  - Pedagogical / Medical Bachelor Stipend (`84,000 KZT`): **`0.2%`** solo.
+  - State Master Stipend (`117,098 KZT`): **`0.8%`** solo → **`17.5%`** with 2 roommates.
+  - QyzPU Grant + Meal Compensation (`84,000 + ~75,000 = ~159,000 KZT`, Decree No. 320): **`4.1%`** solo.
+  - State Doctoral Stipend (`262,500 KZT`): see `analysis.ipynb` / `report.pdf`.
 - **Unbiased Time Series (`695` complete-day dated listings, excluding partial crawl day Dec 1):** Activity peaks on **Sunday** (`115` listings).
 - **Predictive Modeling (5-Fold Train CV Selection → Locked 20% Test Set, `n = 234`):**
   - Baseline (`City + Rooms` Median): `MAE = 117,115 KZT`, `RMSE = 214,721 KZT`, `MAPE = 34.7%`, `R² = 0.473`
-  - Statsmodels OLS: `MAE = 97,866 KZT`, `RMSE = 157,387 KZT`, `MAPE = 32.8%`, `R² = 0.717`
-  - Ridge Regression: `MAE = 97,153 KZT`, `RMSE = 153,726 KZT`, `MAPE = 32.5%`, `R² = 0.730`
-  - HistGradientBoosting (`log1p` target, CV winner): **`MAE = 87,203 KZT`**, `RMSE = 167,004 KZT`, **`MAPE = 25.8%`**, `R² = 0.681` (paired bootstrap 95% CI vs. Baseline: `[+18,323, +42,416] KZT`; vs. Ridge: `[-242, +20,295] KZT`).
+  - Statsmodels OLS: `MAE = 97,959 KZT`, `RMSE = 157,309 KZT`, `MAPE = 32.8%`, `R² = 0.717`
+  - Ridge Regression: `MAE = 97,065 KZT`, `RMSE = 153,661 KZT`, `MAPE = 32.5%`, `R² = 0.730`
+  - HistGradientBoosting (`log1p` target, CV winner): **`MAE = 86,324 KZT`**, `RMSE = 169,543 KZT`, **`MAPE = 26.0%`**, `R² = 0.671`.
 
 ---
 

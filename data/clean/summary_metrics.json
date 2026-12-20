@@ -35,11 +35,13 @@
   "astana_median_rent_kzt": 280000.0,
   "shymkent_median_rent_kzt": 160000.0,
   "karaganda_median_rent_kzt": 160000.0,
-  "pearson_r_dist_m2": -0.3836621266130476,
-  "pearson_p_dist_m2": 1.3689982889075892e-20,
-  "s_bachelor_solo_pct": 0.0,
-  "s_master_solo_pct": 0.49668874172185434,
-  "s_master_2rm_pct": 13.90728476821192,
+  "pearson_r_dist_m2": -0.3844089834201274,
+  "pearson_p_dist_m2": 1.1378696747526658e-20,
+  "s_bachelor_solo_pct": 0.16556291390728478,
+  "s_ped_solo_pct": 0.16556291390728478,
+  "s_master_solo_pct": 0.8278145695364238,
+  "s_qyzpu_solo_pct": 4.13907284768212,
+  "s_master_2rm_pct": 17.549668874172188,
   "s_120k_3rm_pct": 35.42600896860987,
   "dated_count": 732,
   "dated_complete_days_count": 695,
@@ -48,106 +50,106 @@
   "peak_weekday_count": 115,
   "rolling_median_rent_kzt": 250000.0,
   "osm_uni_api_n": 17,
-  "osm_uni_total_n": 35,
+  "osm_uni_total_n": 36,
   "osm_almaty_api_n": 9,
-  "osm_almaty_total_n": 11,
+  "osm_almaty_total_n": 12,
   "osm_metro_api_n": 1,
-  "osm_metro_total_n": 11,
+  "osm_metro_total_n": 12,
   "train_n": 934,
   "test_n": 234,
   "cv_winner": "4. HistGradientBoosting (log-target)",
   "boot_base_hgb_ci": [
-    18323.0,
-    42416.0
+    19077.0,
+    43590.0
   ],
   "boot_ridge_hgb_ci": [
-    -242.0,
-    20295.0
+    102.0,
+    20843.0
   ],
-  "ols_almaty_b_area": 6252.468574674102,
-  "ols_almaty_b_rooms": 6037.954413615742,
-  "ols_almaty_b_dist": -2914.780035552975,
-  "ols_almaty_b_dist_p": 0.6518327836589242,
-  "ols_almaty_b_furn": 82018.6769965245,
-  "ols_almaty_r2": 0.642963170010966,
+  "ols_almaty_b_area": 6253.083549541627,
+  "ols_almaty_b_rooms": 5973.757935799957,
+  "ols_almaty_b_dist": -3429.252346398106,
+  "ols_almaty_b_dist_p": 0.5971042707898979,
+  "ols_almaty_b_furn": 81704.6228906302,
+  "ols_almaty_r2": 0.6430089912565614,
   "alm_ols_table": [
     {
       "Term": "Intercept",
-      "Coef (KZT)": -72928.0,
-      "Std Err": 61490.0,
-      "p-value": 0.2361
+      "Coef (KZT)": -69624.0,
+      "Std Err": 61001.0,
+      "p-value": 0.2542
     },
     {
       "Term": "is_furnished[T.True]",
-      "Coef (KZT)": 82019.0,
-      "Std Err": 20779.0,
+      "Coef (KZT)": 81705.0,
+      "Std Err": 20793.0,
       "p-value": 0.0001
     },
     {
       "Term": "C(district)[T.Алмалинский]",
-      "Coef (KZT)": 64035.0,
-      "Std Err": 53902.0,
-      "p-value": 0.2353
+      "Coef (KZT)": 61398.0,
+      "Std Err": 53920.0,
+      "p-value": 0.2553
     },
     {
       "Term": "C(district)[T.Алматы (район не указан)]",
-      "Coef (KZT)": -74331.0,
-      "Std Err": 89713.0,
-      "p-value": 0.4077
+      "Coef (KZT)": -76637.0,
+      "Std Err": 89452.0,
+      "p-value": 0.3919
     },
     {
       "Term": "C(district)[T.Ауэзовский]",
-      "Coef (KZT)": 1208.0,
-      "Std Err": 54132.0,
-      "p-value": 0.9822
+      "Coef (KZT)": -543.0,
+      "Std Err": 53787.0,
+      "p-value": 0.992
     },
     {
       "Term": "C(district)[T.Бостандыкский]",
-      "Coef (KZT)": 134388.0,
-      "Std Err": 53593.0,
-      "p-value": 0.0124
+      "Coef (KZT)": 132039.0,
+      "Std Err": 53115.0,
+      "p-value": 0.0132
     },
     {
       "Term": "C(district)[T.Жетысуский]",
-      "Coef (KZT)": -17884.0,
-      "Std Err": 68142.0,
-      "p-value": 0.7931
+      "Coef (KZT)": -19772.0,
+      "Std Err": 68459.0,
+      "p-value": 0.7728
     },
     {
       "Term": "C(district)[T.Медеуский]",
-      "Coef (KZT)": 118855.0,
-      "Std Err": 53699.0,
-      "p-value": 0.0273
+      "Coef (KZT)": 116817.0,
+      "Std Err": 53277.0,
+      "p-value": 0.0287
     },
     {
       "Term": "C(district)[T.Наурызбайский]",
-      "Coef (KZT)": -11313.0,
-      "Std Err": 51748.0,
-      "p-value": 0.827
+      "Coef (KZT)": -11228.0,
+      "Std Err": 51679.0,
+      "p-value": 0.8281
     },
     {
       "Term": "C(district)[T.Турксибский]",
-      "Coef (KZT)": -15683.0,
-      "Std Err": 60510.0,
-      "p-value": 0.7956
+      "Coef (KZT)": -14882.0,
+      "Std Err": 60567.0,
+      "p-value": 0.806
     },
     {
       "Term": "area_m2",
-      "Coef (KZT)": 6252.0,
+      "Coef (KZT)": 6253.0,
       "Std Err": 368.0,
       "p-value": 0.0
     },
     {
       "Term": "rooms",
-      "Coef (KZT)": 6038.0,
+      "Coef (KZT)": 5974.0,
       "Std Err": 15607.0,
-      "p-value": 0.699
+      "p-value": 0.702
     },
     {
       "Term": "dist_nearest_uni_km",
-      "Coef (KZT)": -2915.0,
-      "Std Err": 6457.0,
-      "p-value": 0.6518
+      "Coef (KZT)": -3429.0,
+      "Std Err": 6484.0,
+      "p-value": 0.5971
     }
   ],
   "model_results": [
@@ -162,30 +164,30 @@
     },
     {
       "Model": "2. Statsmodels OLS",
-      "MAE (KZT)": 97866.0,
-      "RMSE (KZT)": 157387.0,
+      "MAE (KZT)": 97959.0,
+      "RMSE (KZT)": 157309.0,
       "MAPE (%)": 32.8,
       "R2": 0.717,
-      "Train 5-Fold CV MAE (KZT)": 118215.0,
-      "CV Std (KZT)": 7840.0
+      "Train 5-Fold CV MAE (KZT)": 118232.0,
+      "CV Std (KZT)": 7812.0
     },
     {
       "Model": "3. Ridge Regression",
-      "MAE (KZT)": 97153.0,
-      "RMSE (KZT)": 153726.0,
+      "MAE (KZT)": 97065.0,
+      "RMSE (KZT)": 153661.0,
       "MAPE (%)": 32.5,
       "R2": 0.73,
-      "Train 5-Fold CV MAE (KZT)": 114657.0,
-      "CV Std (KZT)": 8622.0
+      "Train 5-Fold CV MAE (KZT)": 114620.0,
+      "CV Std (KZT)": 8616.0
     },
     {
       "Model": "4. HistGradientBoosting (log-target)",
-      "MAE (KZT)": 87203.0,
-      "RMSE (KZT)": 167004.0,
-      "MAPE (%)": 25.8,
-      "R2": 0.681,
-      "Train 5-Fold CV MAE (KZT)": 107696.0,
-      "CV Std (KZT)": 10809.0
+      "MAE (KZT)": 86324.0,
+      "RMSE (KZT)": 169543.0,
+      "MAPE (%)": 26.0,
+      "R2": 0.671,
+      "Train 5-Fold CV MAE (KZT)": 107820.0,
+      "CV Std (KZT)": 12337.0
     }
   ],
   "almaty_districts": [
@@ -206,7 +208,7 @@
       "p25_rent": 199999.5,
       "p75_rent": 260000.0,
       "median_price_m2": 4800.0,
-      "median_metro_km": 4.6,
+      "median_metro_km": 2.7,
       "share_under_200k": 40.0
     },
     {
@@ -288,7 +290,7 @@
       "mean_rent": 481266.6,
       "median_price_m2": 6565.9,
       "median_2rm_cost": 190000.0,
-      "mean_uni_dist_km": 2.6
+      "mean_uni_dist_km": 2.5
     },
     {
       "city": "Астана",
@@ -433,35 +435,43 @@
     },
     {
       "nearest_uni_short": "KBTU",
-      "n_nearby": 32.0,
-      "median_rent_kzt": 360000.0,
-      "median_m2_kzt": 6292.0,
-      "solo_under_180k_pct": 9.4,
-      "shared2_under_110k_pct": 15.6
-    },
-    {
-      "nearest_uni_short": "IITU",
-      "n_nearby": 83.0,
-      "median_rent_kzt": 350000.0,
-      "median_m2_kzt": 6250.0,
-      "solo_under_180k_pct": 4.8,
-      "shared2_under_110k_pct": 9.6
+      "n_nearby": 20.0,
+      "median_rent_kzt": 425000.0,
+      "median_m2_kzt": 7353.0,
+      "solo_under_180k_pct": 0.0,
+      "shared2_under_110k_pct": 0.0
     },
     {
       "nearest_uni_short": "KazNMU",
-      "n_nearby": 67.0,
-      "median_rent_kzt": 320000.0,
-      "median_m2_kzt": 7105.0,
-      "solo_under_180k_pct": 11.9,
-      "shared2_under_110k_pct": 25.4
+      "n_nearby": 8.0,
+      "median_rent_kzt": 417500.0,
+      "median_m2_kzt": 9312.0,
+      "solo_under_180k_pct": 0.0,
+      "shared2_under_110k_pct": 12.5
+    },
+    {
+      "nearest_uni_short": "IITU",
+      "n_nearby": 82.0,
+      "median_rent_kzt": 350000.0,
+      "median_m2_kzt": 6307.0,
+      "solo_under_180k_pct": 4.9,
+      "shared2_under_110k_pct": 8.5
     },
     {
       "nearest_uni_short": "KazNPU",
-      "n_nearby": 44.0,
+      "n_nearby": 42.0,
       "median_rent_kzt": 290000.0,
       "median_m2_kzt": 5698.0,
-      "solo_under_180k_pct": 15.9,
-      "shared2_under_110k_pct": 29.5
+      "solo_under_180k_pct": 16.7,
+      "shared2_under_110k_pct": 31.0
+    },
+    {
+      "nearest_uni_short": "QyzPU",
+      "n_nearby": 74.0,
+      "median_rent_kzt": 280000.0,
+      "median_m2_kzt": 6024.0,
+      "solo_under_180k_pct": 14.9,
+      "shared2_under_110k_pct": 29.7
     },
     {
       "nearest_uni_short": "Narxoz",
@@ -553,8 +563,8 @@
     },
     {
       "district": "Алмалинский",
-      "nearest_uni_short": "KazNMU",
-      "dist_nearest_uni_km": 2.8,
+      "nearest_uni_short": "QyzPU",
+      "dist_nearest_uni_km": 2.6,
       "rooms": 1,
       "area_m2": 25.0,
       "price_kzt": 150000.0,
@@ -570,8 +580,8 @@
       "rooms": 4,
       "area_m2": 240.0,
       "price_kzt": 2400000.0,
-      "predicted_kzt": 976230.0,
-      "residual_kzt": 1423770.0
+      "predicted_kzt": 884374.0,
+      "residual_kzt": 1515626.0
     },
     {
       "error_group": "Group B: Luxury / Large-Format Segment (>=100 m² or >=4R)",
@@ -580,8 +590,8 @@
       "rooms": 5,
       "area_m2": 280.0,
       "price_kzt": 2000000.0,
-      "predicted_kzt": 1155781.0,
-      "residual_kzt": 844219.0
+      "predicted_kzt": 1181469.0,
+      "residual_kzt": 818531.0
     },
     {
       "error_group": "Group C: Standard-Size Under-prediction (Unobserved Renovation)",
@@ -590,8 +600,8 @@
       "rooms": 2,
       "area_m2": 95.0,
       "price_kzt": 1300000.0,
-      "predicted_kzt": 473974.0,
-      "residual_kzt": 826026.0
+      "predicted_kzt": 498635.0,
+      "residual_kzt": 801365.0
     },
     {
       "error_group": "Group B: Luxury / Large-Format Segment (>=100 m² or >=4R)",
@@ -600,8 +610,8 @@
       "rooms": 2,
       "area_m2": 100.0,
       "price_kzt": 1200000.0,
-      "predicted_kzt": 504600.0,
-      "residual_kzt": 695400.0
+      "predicted_kzt": 483399.0,
+      "residual_kzt": 716601.0
     },
     {
       "error_group": "Group C: Standard-Size Under-prediction (Unobserved Renovation)",
@@ -610,8 +620,8 @@
       "rooms": 3,
       "area_m2": 85.0,
       "price_kzt": 1000000.0,
-      "predicted_kzt": 496660.0,
-      "residual_kzt": 503340.0
+      "predicted_kzt": 500508.0,
+      "residual_kzt": 499492.0
     },
     {
       "error_group": "Group D: Standard-Size Over-prediction (Unobserved Condition)",
@@ -620,18 +630,8 @@
       "rooms": 3,
       "area_m2": 68.0,
       "price_kzt": 50000.0,
-      "predicted_kzt": 473892.0,
-      "residual_kzt": -423892.0
-    },
-    {
-      "error_group": "Group B: Luxury / Large-Format Segment (>=100 m² or >=4R)",
-      "city": "Астана",
-      "district": "Нура",
-      "rooms": 4,
-      "area_m2": 100.0,
-      "price_kzt": 350000.0,
-      "predicted_kzt": 720372.0,
-      "residual_kzt": -370372.0
+      "predicted_kzt": 514849.0,
+      "residual_kzt": -464849.0
     },
     {
       "error_group": "Group C: Standard-Size Under-prediction (Unobserved Renovation)",
@@ -640,18 +640,8 @@
       "rooms": 2,
       "area_m2": 65.0,
       "price_kzt": 820000.0,
-      "predicted_kzt": 452718.0,
-      "residual_kzt": 367282.0
-    },
-    {
-      "error_group": "Group C: Standard-Size Under-prediction (Unobserved Renovation)",
-      "city": "Алматы",
-      "district": "Бостандыкский",
-      "rooms": 3,
-      "area_m2": 75.0,
-      "price_kzt": 1000000.0,
-      "predicted_kzt": 654659.0,
-      "residual_kzt": 345341.0
+      "predicted_kzt": 449150.0,
+      "residual_kzt": 370850.0
     },
     {
       "error_group": "Group B: Luxury / Large-Format Segment (>=100 m² or >=4R)",
@@ -660,74 +650,94 @@
       "rooms": 3,
       "area_m2": 109.0,
       "price_kzt": 800000.0,
-      "predicted_kzt": 458586.0,
-      "residual_kzt": 341414.0
+      "predicted_kzt": 432309.0,
+      "residual_kzt": 367691.0
+    },
+    {
+      "error_group": "Group B: Luxury / Large-Format Segment (>=100 m² or >=4R)",
+      "city": "Астана",
+      "district": "Нура",
+      "rooms": 4,
+      "area_m2": 100.0,
+      "price_kzt": 350000.0,
+      "predicted_kzt": 703393.0,
+      "residual_kzt": -353393.0
+    },
+    {
+      "error_group": "Group B: Luxury / Large-Format Segment (>=100 m² or >=4R)",
+      "city": "Алматы",
+      "district": "Медеуский",
+      "rooms": 4,
+      "area_m2": 210.0,
+      "price_kzt": 1500000.0,
+      "predicted_kzt": 1154790.0,
+      "residual_kzt": 345210.0
     }
   ],
   "budget_eval": [
     {
-      "Scenario": "State Bachelor Stipend (2026)",
+      "Scenario": "State Bachelor Stipend (Decree 116)",
       "Category": "Official Stipend",
-      "Budget/Student (KZT)": 47135,
-      "Roommates": 1,
-      "Almaty Eligible Flats (%)": 0.0,
-      "Target-Size Flats (%)": 0.0
-    },
-    {
-      "Scenario": "Pedagogical/Medical Bachelor Stipend",
-      "Category": "Official Stipend",
-      "Budget/Student (KZT)": 75600,
+      "Budget/Student (KZT)": 52372,
       "Roommates": 1,
       "Almaty Eligible Flats (%)": 0.2,
       "Target-Size Flats (%)": 0.0
     },
     {
-      "Scenario": "State Master Stipend (2026)",
+      "Scenario": "Pedagogical / Medical Bachelor (Decree 116)",
       "Category": "Official Stipend",
-      "Budget/Student (KZT)": 107061,
+      "Budget/Student (KZT)": 84000,
       "Roommates": 1,
-      "Almaty Eligible Flats (%)": 0.5,
-      "Target-Size Flats (%)": 1.3
+      "Almaty Eligible Flats (%)": 0.2,
+      "Target-Size Flats (%)": 0.0
     },
     {
-      "Scenario": "State Doctoral Stipend (2026)",
+      "Scenario": "State Master Stipend (Decree 116)",
       "Category": "Official Stipend",
-      "Budget/Student (KZT)": 240000,
+      "Budget/Student (KZT)": 117098,
       "Roommates": 1,
-      "Almaty Eligible Flats (%)": 18.0,
-      "Target-Size Flats (%)": 49.4
+      "Almaty Eligible Flats (%)": 0.8,
+      "Target-Size Flats (%)": 2.5
     },
     {
-      "Scenario": "Solo Student (Family Support / Modest)",
-      "Category": "Solo Student",
-      "Budget/Student (KZT)": 120000,
+      "Scenario": "QyzPU Grant (84k Stipend + ~75k Meal Comp.)",
+      "Category": "Official Stipend + Meal",
+      "Budget/Student (KZT)": 159000,
       "Roommates": 1,
-      "Almaty Eligible Flats (%)": 1.7,
-      "Target-Size Flats (%)": 5.1
+      "Almaty Eligible Flats (%)": 4.1,
+      "Target-Size Flats (%)": 13.9
     },
     {
-      "Scenario": "Solo Working Student",
-      "Category": "Solo Student",
+      "Scenario": "State Doctoral Stipend (Decree 116)",
+      "Category": "Official Stipend",
+      "Budget/Student (KZT)": 262500,
+      "Roommates": 1,
+      "Almaty Eligible Flats (%)": 24.3,
+      "Target-Size Flats (%)": 57.0
+    },
+    {
+      "Scenario": "Solo Working Student (Benchmark)",
+      "Category": "Benchmark Scenario",
       "Budget/Student (KZT)": 180000,
       "Roommates": 1,
       "Almaty Eligible Flats (%)": 8.1,
       "Target-Size Flats (%)": 27.2
     },
     {
-      "Scenario": "2 Roommates (80k KZT/person)",
+      "Scenario": "2 Roommates (84k Ped./Med. Stipend each)",
       "Category": "Shared Flat",
-      "Budget/Student (KZT)": 80000,
+      "Budget/Student (KZT)": 84000,
       "Roommates": 2,
-      "Almaty Eligible Flats (%)": 4.5,
+      "Almaty Eligible Flats (%)": 4.6,
       "Target-Size Flats (%)": 0.9
     },
     {
-      "Scenario": "2 Roommates (110k KZT/person)",
+      "Scenario": "2 Roommates (117.1k Master Stipend each)",
       "Category": "Shared Flat",
-      "Budget/Student (KZT)": 110000,
+      "Budget/Student (KZT)": 117098,
       "Roommates": 2,
-      "Almaty Eligible Flats (%)": 15.2,
-      "Target-Size Flats (%)": 4.9
+      "Almaty Eligible Flats (%)": 17.5,
+      "Target-Size Flats (%)": 6.7
     },
     {
       "Scenario": "3 Roommates (90k KZT/person)",
@@ -747,9 +757,9 @@
     }
   ],
   "top20_error_groups": {
-    "Group B: Luxury / Large-Format Segment (>=100 m² or >=4R)": 9,
+    "Group B: Luxury / Large-Format Segment (>=100 m² or >=4R)": 10,
     "Group C: Standard-Size Under-prediction (Unobserved Renovation)": 7,
-    "Group D: Standard-Size Over-prediction (Unobserved Condition)": 4
+    "Group D: Standard-Size Over-prediction (Unobserved Condition)": 3
   },
   "residual_phones": 0
 }

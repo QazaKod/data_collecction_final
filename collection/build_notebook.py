@@ -37,7 +37,7 @@ def build_cells() -> list[nbf.NotebookNode]:
 
 ### Research Questions
 1. **What does monthly apartment rent actually cost near major universities in Almaty and across Kazakhstan's university cities?**
-2. **Can a student afford housing on an official 2026 state stipend (`47,135 KZT` Bachelor / `107,061 KZT` Master) alone vs. sharing with 2 or 3 roommates?**
+2. **Can a student afford housing on an official 2025/2026 Kazakhstan state stipend (Gov. Decree No. 116: `52,372 KZT` Bachelor / `84,000 KZT` Pedagogical & Medical / `117,098 KZT` Master / `262,500 KZT` PhD; plus QyzPU `~159,000 KZT` including Decree No. 320 meal compensation) alone vs. sharing with 2 or 3 roommates?**
 3. **How strongly do floor area (`m²`), room count, amenities, and campus proximity (`km`) drive asking rent, and how accurately can we predict fair rent?**
 """
         )
@@ -100,7 +100,7 @@ with sqlite3.connect(DB_PATH) as conn:
     tables = pd.read_sql_query("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name", conn)
     df = pd.read_sql_query(
         \"\"\"
-        SELECT c.*, u.student_pop_est, u.coord_source AS uni_coord_source
+        SELECT c.*, u.coord_source AS uni_coord_source
         FROM clean_listings c
         LEFT JOIN universities u ON c.nearest_uni_short = u.short_name
         \"\"\",
@@ -560,7 +560,8 @@ alm_u = unis_df[unis_df["city"].str.contains("Алматы")].copy()
 ax.scatter(alm_u["lon"], alm_u["lat"], marker="*", s=210, color="#111111", edgecolors="white", linewidths=0.8, zorder=5, label="Universities")
 offsets = {
     "KBTU": (-0.015, 0.008),
-    "KazNMU": (-0.032, 0.003),
+    "QyzPU": (-0.032, 0.011),
+    "KazNMU": (-0.034, 0.001),
     "KIMEP": (0.006, 0.001),
     "KazNPU": (0.006, 0.006),
     "UIB": (0.006, -0.007),
@@ -631,30 +632,34 @@ ax.plot(budgets_grid / 1000.0, solo_curve, lw=2.5, label="Solo Student (entire f
 ax.plot(budgets_grid / 1000.0, share2_curve, lw=2.5, label="2 Roommates (50/50 split)", color="#1f77b4")
 ax.plot(budgets_grid / 1000.0, share3_curve, lw=2.5, label="3 Roommates (3-way split, >=2R flats)", color="#2ca02c")
 
-ax.axvline(47.135, ls="--", color="#555555", lw=1.5)
-ax.text(49, 88, "Bachelor Stipend\\n47.1k KZT", fontsize=8.5, color="#333333")
-ax.axvline(107.061, ls="--", color="#8c564b", lw=1.5)
-ax.text(109, 76, "Master Stipend\\n107.1k KZT", fontsize=8.5, color="#8c564b")
-ax.axvline(180.0, ls=":", color="#000000", lw=1.5)
-ax.text(182, 24, "Working Solo\\n180k KZT", fontsize=8.5, color="#000000")
+ax.axvline(52.372, ls="--", color="#555555", lw=1.5)
+ax.text(54.5, 90, "Bachelor\\n52.4k KZT", fontsize=8.2, color="#333333")
+ax.axvline(84.0, ls="--", color="#9467bd", lw=1.5)
+ax.text(86.0, 82, "Ped./Med.\\n84.0k KZT", fontsize=8.2, color="#6a3d9a")
+ax.axvline(117.098, ls="--", color="#8c564b", lw=1.5)
+ax.text(119.5, 74, "Master\\n117.1k KZT", fontsize=8.2, color="#8c564b")
+ax.axvline(159.0, ls=":", color="#000000", lw=1.5)
+ax.text(161.5, 22, "QyzPU + Meal\\n~159k KZT", fontsize=8.2, color="#000000")
 
 ax.set_xlabel("Monthly Housing Budget per Student (thousand KZT/month)")
 ax.set_ylabel("Share of Almaty Rental Supply Affordable (%)")
-ax.set_title("What Can an Almaty Student Afford? Solo vs. Roommate Cost-Sharing")
+ax.set_title("What Can an Almaty Student Afford? Solo vs. Roommate Cost-Sharing (Decrees 116 & 320)")
 ax.set_ylim(0, 102)
 ax.legend(loc="lower right", frameon=True)
 plt.tight_layout()
 plt.savefig(FIG_DIR / "fig6_student_affordability_curves.png", dpi=160, bbox_inches="tight")
 plt.show()
 
-s_bach_solo = (almaty_df["price_kzt"] <= 47_135).mean() * 100
-s_mast_solo = (almaty_df["price_kzt"] <= 107_061).mean() * 100
-s_mast_2rm = (almaty_df["cost_2_roommates_kzt"] <= 107_061).mean() * 100
+s_bach_solo = (almaty_df["price_kzt"] <= 52_372).mean() * 100
+s_ped_solo = (almaty_df["price_kzt"] <= 84_000).mean() * 100
+s_mast_solo = (almaty_df["price_kzt"] <= 117_098).mean() * 100
+s_qyzpu_solo = (almaty_df["price_kzt"] <= 159_000).mean() * 100
+s_mast_2rm = (almaty_df["cost_2_roommates_kzt"] <= 117_098).mean() * 100
 s_120_3rm = (sub3["cost_3_roommates_kzt"] <= 120_000).mean() * 100
 print(
-    f"Finding 6: On the 2026 Bachelor stipend (47,135 KZT), {s_bach_solo:.1f}% of Almaty apartments are affordable solo; "
-    f"even on a Master stipend (107,061 KZT), solo affordability is {s_mast_solo:.1f}%, jumping to {s_mast_2rm:.1f}% with 2 roommates "
-    f"and {s_120_3rm:.1f}% at 120k KZT/person with 3 roommates."
+    f"Finding 6: Under Gov. Decree No. 116 (2025/2026), solo affordability in Almaty is {s_bach_solo:.1f}% on the general Bachelor stipend (52,372 KZT), "
+    f"{s_ped_solo:.1f}% on Pedagogical/Medical (84,000 KZT), {s_mast_solo:.1f}% on Master (117,098 KZT), and {s_qyzpu_solo:.1f}% on QyzPU's combined stipend+meal compensation (~159,000 KZT, Decree No. 320). "
+    f"Sharing with 2 roommates raises Master-budget eligibility to {s_mast_2rm:.1f}%, and 3 roommates at 120k KZT/person unlock {s_120_3rm:.1f}%."
 )
 """
         )
@@ -988,7 +993,9 @@ summary_payload = {
     "pearson_r_dist_m2": float(r_val),
     "pearson_p_dist_m2": float(p_val),
     "s_bachelor_solo_pct": float(s_bach_solo),
+    "s_ped_solo_pct": float(s_ped_solo),
     "s_master_solo_pct": float(s_mast_solo),
+    "s_qyzpu_solo_pct": float(s_qyzpu_solo),
     "s_master_2rm_pct": float(s_mast_2rm),
     "s_120k_3rm_pct": float(s_120_3rm),
     "dated_count": int(len(ts_raw)),

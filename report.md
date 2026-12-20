@@ -5,9 +5,11 @@
 
 ## Key Findings
 - **Almaty Median Asking Rent:** `380,000 KZT/month` (`6,566 KZT/m²`)
-- **Solo Bachelor Stipend (`47,135 KZT`):** `0.0%` of Almaty flats affordable
-- **Solo Master Stipend (`107,061 KZT`):** `0.5%` solo -> `13.9%` with 2 roommates
+- **State Bachelor Stipend (`52,372 KZT`, Gov. Decree No. 116):** `0.2%` solo
+- **Pedagogical / Medical Stipend (`84,000 KZT`, Decree No. 116):** `0.2%` solo
+- **State Master Stipend (`117,098 KZT`, Decree No. 116):** `0.8%` solo -> `17.5%` with 2 roommates
+- **QyzPU Grant + Meal Compensation (`~159,000 KZT`, Decrees No. 116 & 320):** `4.1%` solo
 - **3 Roommates at `120,000 KZT/person`:** `35.4%` of `>=2`-room Almaty flats affordable
-- **Best Test-Set Model (`4. HistGradientBoosting (log-target)`):** `MAE = 87,203 KZT`, `R² = 0.681` (vs. Baseline `MAE = 117,115 KZT`)
+- **Best Test-Set Model (`4. HistGradientBoosting (log-target)`):** `MAE = 86,324 KZT`, `R² = 0.671` (vs. Baseline `MAE = 117,115 KZT`)
 
 See [report.pdf](report.pdf), [analysis.ipynb](analysis.ipynb), and [slides.pdf](slides.pdf).
